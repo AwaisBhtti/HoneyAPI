@@ -1,7 +1,11 @@
+from pathlib import Path
+
 from fastapi import FastAPI, Request
+from fastapi.staticfiles import StaticFiles
 
 from app.api.admin import router as admin_router
 from app.api.auth import router as auth_router
+from app.api.console import router as console_router
 from app.api.data import router as data_router
 from app.api.decoy import router as decoy_router
 from app.api.replay import router as replay_router
@@ -27,6 +31,10 @@ def create_app() -> FastAPI:
             return error_response(413, "PAYLOAD_TOO_LARGE", "Request body exceeds limit")
         return await call_next(request)
 
+    static_dir = Path(__file__).resolve().parent / "static"
+    app.mount("/static", StaticFiles(directory=str(static_dir)), name="static")
+
+    app.include_router(console_router)
     app.include_router(auth_router)
     app.include_router(data_router)
     app.include_router(admin_router)
