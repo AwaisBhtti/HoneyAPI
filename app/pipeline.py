@@ -4,6 +4,8 @@ Role A owns this file; Role B's pure engine (app/engine/*) supplies every stage.
 The engine never touches the database: this module loads context from SQLite,
 calls the engine, and stores the results.
 """
+from __future__ import annotations
+
 import json
 import time
 import uuid

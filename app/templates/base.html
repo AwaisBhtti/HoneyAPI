@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}HoneyAPI Console{% endblock %}</title>
+    <link rel="stylesheet" href="/static/css/styles.css">
+    {% if user %}
+    <meta name="csrf-token" content="{{ user.csrf_token }}">
+    {% endif %}
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+</head>
+<body>
+    <header class="topbar">
+        <a href="/console/dashboard" class="brand">HoneyAPI</a>
+        {% if user %}
+        <nav class="nav-links" aria-label="Main navigation">
+            <a href="/console/dashboard">Dashboard</a>
+            <a href="/console/alerts">Alerts</a>
+            {% if user.role in ("admin", "analyst") %}
+            <a href="/console/replay">Replay</a>
+            {% endif %}
+            {% if user.role == "admin" %}
+            <a href="/console/admin">Admin</a>
+            {% endif %}
+            <span class="nav-user">{{ user.username }} ({{ user.role }})</span>
+            <button type="button" id="logout-btn" class="btn-secondary">Logout</button>
+        </nav>
+        {% endif %}
+    </header>
+
+    <main class="container">
+        {% block content %}{% endblock %}
+    </main>
+
+    {% if user %}
+    <script>
+        document.getElementById("logout-btn")?.addEventListener("click", async () => {
+            const csrf = document.querySelector('meta[name="csrf-token"]')?.content || "";
+            await fetch("/console/logout", {
+                method: "POST",
+                headers: { "X-CSRF-Token": csrf }
+            });
+            window.location.href = "/console/login";
+        });
+    </script>
+    {% endif %}
+    {% block scripts %}{% endblock %}
+</body>
+</html>

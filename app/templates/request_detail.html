@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Request Detail — HoneyAPI{% endblock %}
+{% block content %}
+<p><a href="/console/dashboard">&larr; Back to Dashboard</a></p>
+<h1>Request Evidence</h1>
+<div id="detail-root" class="card">Loading...</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const reqId = {{ request_id | tojson }};
+function esc(s) { const d = document.createElement("div"); d.textContent = s ?? ""; return d.innerHTML; }
+
+(async () => {
+    const root = document.getElementById("detail-root");
+    const r = await fetch(`/api/requests/${encodeURIComponent(reqId)}`);
+    if (!r.ok) { root.textContent = "Failed to load request."; return; }
+    const { request, decision, rule_results } = await r.json();
+    const sev = decision?.severity || "info";
+
+    root.innerHTML = `
+        <p><strong>Request ID:</strong> <code>${esc(request.request_id)}</code></p>
+        <p><strong>Timestamp:</strong> ${esc(new Date(request.ts * 1000).toLocaleString())}</p>
+        <p><strong>Source IP:</strong> <code>${esc(request.src_ip)}</code> | <strong>Method:</strong> ${esc(request.method)} | <strong>Path:</strong> <code>${esc(request.path)}</code></p>
+        <p><strong>User-Agent:</strong> <code>${esc(request.ua)}</code></p>
+        <p><strong>Fingerprint:</strong> <a href="/console/fingerprints/${encodeURIComponent(request.fingerprint_id || "")}/timeline"><code>${esc(request.fingerprint_id)}</code></a></p>
+        <p><strong>Decision:</strong> <span class="badge badge-${esc(sev)}">${esc(sev)}</span> (Score: ${Number(decision?.total_score || 0).toFixed(1)}, Confidence: ${Number(decision?.confidence || 0).toFixed(2)})</p>
+        <p><strong>Recommended Action:</strong> ${esc(decision?.recommended_action || "monitor")}</p>
+        <h2>Rule Results</h2>
+        <table>
+            <thead><tr><th>Rule</th><th>Version</th><th>Triggered</th><th>Score / Threshold</th><th>Reason</th><th>Evidence</th></tr></thead>
+            <tbody>
+                ${(rule_results || []).map(rr => `
+                    <tr>
+                        <td><code>${esc(rr.rule_id)}</code></td>
+                        <td>${esc(rr.rule_version)}</td>
+                        <td>${rr.triggered ? "Yes" : "No"}</td>
+                        <td>${Number(rr.score).toFixed(1)} / ${Number(rr.threshold).toFixed(1)}</td>
+                        <td>${esc(rr.reason)}</td>
+                        <td><code>${esc(rr.evidence_json)}</code></td>
+                    </tr>
+                `).join("") || '<tr><td colspan="6">No rule results recorded.</td></tr>'}
+            </tbody>
+        </table>
+    `;
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Session Timeline — HoneyAPI{% endblock %}
+{% block content %}
+<p><a href="/console/dashboard">&larr; Back to Dashboard</a></p>
+<h1>Session Timeline: <code>{{ fingerprint_id }}</code></h1>
+<div id="timeline-root" class="card">Loading...</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const fpId = {{ fingerprint_id | tojson }};
+function esc(s) { const d = document.createElement("div"); d.textContent = s ?? ""; return d.innerHTML; }
+
+(async () => {
+    const root = document.getElementById("timeline-root");
+    const r = await fetch(`/api/fingerprints/${encodeURIComponent(fpId)}/timeline`);
+    if (!r.ok) { root.textContent = "Failed to load timeline."; return; }
+    const { fingerprint, timeline } = await r.json();
+
+    root.innerHTML = `
+        <p><strong>Version:</strong> ${esc(fingerprint.version)} | <strong>Requests:</strong> ${fingerprint.request_count}</p>
+        <p><strong>Components:</strong> <code>${esc(fingerprint.components_json)}</code></p>
+        <table>
+            <thead><tr><th>Time</th><th>Method</th><th>Path</th><th>Score</th><th>Severity</th><th>Action</th><th>Detail</th></tr></thead>
+            <tbody>
+                ${(timeline || []).map(ev => {
+                    const sev = ev.severity || "info";
+                    return `<tr>
+                        <td>${esc(new Date(ev.ts * 1000).toLocaleString())}</td>
+                        <td>${esc(ev.method)}</td>
+                        <td><code>${esc(ev.path)}</code></td>
+                        <td>${Number(ev.total_score || 0).toFixed(1)}</td>
+                        <td><span class="badge badge-${esc(sev)}">${esc(sev)}</span></td>
+                        <td>${esc(ev.recommended_action || "monitor")}</td>
+                        <td><a href="/console/requests/${encodeURIComponent(ev.request_id)}">View</a></td>
+                    </tr>`;
+                }).join("") || '<tr><td colspan="7">No events.</td></tr>'}
+            </tbody>
+        </table>
+    `;
+})();
+</script>
+{% endblock %}
