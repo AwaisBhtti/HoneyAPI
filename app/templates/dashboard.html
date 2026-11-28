@@ -1,0 +1,218 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — HoneyAPI{% endblock %}
+{% block content %}
+<h1>Intrusion Telemetry Dashboard</h1>
+
+<div class="grid-4" aria-label="Summary metrics">
+    <div class="card">
+        <div class="stat-label">Total Requests</div>
+        <div class="stat-value" id="stat-total">—</div>
+    </div>
+    <div class="card">
+        <div class="stat-label">Open Alerts</div>
+        <div class="stat-value" id="stat-alerts">—</div>
+    </div>
+</div>
+
+{% if user.role in ("admin", "analyst") %}
+<div class="grid-2">
+    <div class="card">
+        <h2 style="margin-top: 0;">Decisions by Severity</h2>
+        <canvas id="severityChart" aria-label="Decisions by severity chart" role="img"></canvas>
+        <p id="severitySummary" class="sr-only"></p>
+    </div>
+    <div class="card">
+        <h2 style="margin-top: 0;">Triggered Rules</h2>
+        <canvas id="ruleChart" aria-label="Triggered rules chart" role="img"></canvas>
+        <p id="ruleSummary" class="sr-only"></p>
+    </div>
+</div>
+
+<div class="card">
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem;">
+        <h2 style="margin: 0;">Recent Requests</h2>
+        <div style="display: flex; gap: 0.5rem;">
+            <a id="export-json" class="btn btn-secondary" href="/api/export?format=json">Export JSON</a>
+            <a id="export-csv" class="btn btn-secondary" href="/api/export?format=csv">Export CSV</a>
+        </div>
+    </div>
+
+    <form id="filter-form" class="filters" style="margin-top: 1rem;">
+        <div class="form-row" style="margin: 0;">
+            <label for="f-severity">Severity</label>
+            <select id="f-severity">
+                <option value="">All</option>
+                <option value="info">info</option>
+                <option value="low">low</option>
+                <option value="medium">medium</option>
+                <option value="high">high</option>
+                <option value="critical">critical</option>
+            </select>
+        </div>
+        <div class="form-row" style="margin: 0;">
+            <label for="f-rule">Rule</label>
+            <select id="f-rule">
+                <option value="">All</option>
+                <option value="scanner">scanner</option>
+                <option value="cred_stuffing">cred_stuffing</option>
+                <option value="enumeration">enumeration</option>
+                <option value="injection">injection</option>
+                <option value="rate_spike">rate_spike</option>
+            </select>
+        </div>
+        <div class="form-row" style="margin: 0;">
+            <label for="f-fp">Fingerprint</label>
+            <input id="f-fp" type="text" placeholder="fp-...">
+        </div>
+        <button type="submit">Filter</button>
+    </form>
+
+    <div style="overflow-x: auto;">
+        <table aria-label="Recent decoy requests">
+            <thead>
+                <tr>
+                    <th>Time</th>
+                    <th>Source IP</th>
+                    <th>Method</th>
+                    <th>Path</th>
+                    <th>Fingerprint</th>
+                    <th>Score</th>
+                    <th>Severity</th>
+                    <th>Details</th>
+                </tr>
+            </thead>
+            <tbody id="requests-tbody">
+                <tr><td colspan="8">Loading...</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <div style="margin-top: 0.75rem; display: flex; gap: 0.5rem; align-items: center;">
+        <button type="button" id="prev-page" class="btn-secondary">Previous</button>
+        <span id="page-label">Page 1</span>
+        <button type="button" id="next-page" class="btn-secondary">Next</button>
+    </div>
+</div>
+{% else %}
+<div class="card">
+    <h2 style="margin-top: 0;">Viewer Summary</h2>
+    <p>You have read-only access. View redacted alerts on the <a href="/console/alerts">Alerts</a> page.</p>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+let currentPage = 1;
+let sevChart = null;
+let ruleChart = null;
+
+function esc(str) {
+    const d = document.createElement("div");
+    d.textContent = str ?? "";
+    return d.innerHTML;
+}
+
+async function loadStats() {
+    const r = await fetch("/api/stats");
+    if (!r.ok) return;
+    const data = await r.json();
+    document.getElementById("stat-total").textContent = data.total_requests;
+    document.getElementById("stat-alerts").textContent = data.open_alerts;
+
+    const sevCanvas = document.getElementById("severityChart");
+    if (sevCanvas && window.Chart) {
+        const labels = data.by_severity.map(x => x.severity);
+        const counts = data.by_severity.map(x => x.count);
+        document.getElementById("severitySummary").textContent =
+            data.by_severity.map(x => `${x.severity}: ${x.count}`).join(", ");
+        if (sevChart) sevChart.destroy();
+        sevChart = new Chart(sevCanvas, {
+            type: "doughnut",
+            data: { labels, datasets: [{ data: counts, backgroundColor: ["#38bdf8", "#22c55e", "#eab308", "#f97316", "#ef4444"] }] },
+            options: { plugins: { legend: { labels: { color: "#f8fafc" } } } }
+        });
+    }
+
+    const ruleCanvas = document.getElementById("ruleChart");
+    if (ruleCanvas && window.Chart) {
+        const labels = data.by_rule.map(x => x.rule_id);
+        const counts = data.by_rule.map(x => x.count);
+        document.getElementById("ruleSummary").textContent =
+            data.by_rule.map(x => `${x.rule_id}: ${x.count}`).join(", ");
+        if (ruleChart) ruleChart.destroy();
+        ruleChart = new Chart(ruleCanvas, {
+            type: "bar",
+            data: { labels, datasets: [{ label: "Hits", data: counts, backgroundColor: "#38bdf8" }] },
+            options: {
+                scales: { x: { ticks: { color: "#f8fafc" } }, y: { ticks: { color: "#f8fafc" } } },
+                plugins: { legend: { display: false } }
+            }
+        });
+    }
+}
+
+async function loadRequests() {
+    const tbody = document.getElementById("requests-tbody");
+    if (!tbody) return;
+
+    const params = new URLSearchParams({ page: String(currentPage) });
+    const sev = document.getElementById("f-severity").value;
+    const rule = document.getElementById("f-rule").value;
+    const fp = document.getElementById("f-fp").value.trim();
+    if (sev) params.set("severity", sev);
+    if (rule) params.set("rule", rule);
+    if (fp) params.set("fp", fp);
+
+    const exportQ = new URLSearchParams();
+    if (fp) exportQ.set("fp", fp);
+    document.getElementById("export-json").href = `/api/export?format=json&${exportQ}`;
+    document.getElementById("export-csv").href = `/api/export?format=csv&${exportQ}`;
+
+    const r = await fetch(`/api/requests?${params}`);
+    if (!r.ok) {
+        tbody.innerHTML = '<tr><td colspan="8">Failed to load requests.</td></tr>';
+        return;
+    }
+    const data = await r.json();
+    document.getElementById("page-label").textContent = `Page ${data.page}`;
+
+    if (!data.items.length) {
+        tbody.innerHTML = '<tr><td colspan="8">No requests found.</td></tr>';
+        return;
+    }
+
+    tbody.innerHTML = data.items.map(item => {
+        const ts = new Date(item.ts * 1000).toLocaleString();
+        const sev = item.severity || "info";
+        const fpLink = item.fingerprint_id
+            ? `<a href="/console/fingerprints/${encodeURIComponent(item.fingerprint_id)}/timeline"><code>${esc(item.fingerprint_id)}</code></a>`
+            : "—";
+        return `<tr>
+            <td>${esc(ts)}</td>
+            <td><code>${esc(item.src_ip)}</code></td>
+            <td>${esc(item.method)}</td>
+            <td><code>${esc(item.path)}</code></td>
+            <td>${fpLink}</td>
+            <td>${Number(item.total_score || 0).toFixed(1)}</td>
+            <td><span class="badge badge-${esc(sev)}">${esc(sev)}</span></td>
+            <td><a href="/console/requests/${encodeURIComponent(item.request_id)}">View</a></td>
+        </tr>`;
+    }).join("");
+}
+
+document.getElementById("filter-form")?.addEventListener("submit", (e) => {
+    e.preventDefault();
+    currentPage = 1;
+    loadRequests();
+});
+document.getElementById("prev-page")?.addEventListener("click", () => {
+    if (currentPage > 1) { currentPage--; loadRequests(); }
+});
+document.getElementById("next-page")?.addEventListener("click", () => {
+    currentPage++; loadRequests();
+});
+
+loadStats();
+loadRequests();
+</script>
+{% endblock %}
