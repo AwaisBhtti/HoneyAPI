@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Login — HoneyAPI{% endblock %}
+{% block content %}
+<div class="card" style="max-width: 420px; margin: 3rem auto;">
+    <h1 style="margin-top: 0;">Sign in to HoneyAPI</h1>
+    <div id="login-error" class="alert-msg" role="alert" style="display: none;"></div>
+    <form id="login-form">
+        <div class="form-row">
+            <label for="username">Username</label>
+            <input id="username" name="username" type="text" required autocomplete="username">
+        </div>
+        <div class="form-row">
+            <label for="password">Password</label>
+            <input id="password" name="password" type="password" required autocomplete="current-password">
+        </div>
+        <button type="submit" style="width: 100%;">Sign In</button>
+    </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.getElementById("login-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const errBox = document.getElementById("login-error");
+    errBox.style.display = "none";
+
+    const username = document.getElementById("username").value;
+    const password = document.getElementById("password").value;
+
+    const resp = await fetch("/console/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username, password })
+    });
+
+    if (resp.ok) {
+        window.location.href = "/console/dashboard";
+    } else {
+        const data = await resp.json().catch(() => ({}));
+        errBox.textContent = data?.error?.message || "Login failed";
+        errBox.style.display = "block";
+    }
+});
+</script>
+{% endblock %}
