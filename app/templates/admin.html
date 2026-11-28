@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+{% block title %}Admin — HoneyAPI{% endblock %}
+{% block content %}
+<h1>Administration</h1>
+
+<div class="card">
+    <h2 style="margin-top: 0;">Update Detection Rule Threshold</h2>
+    <form id="rule-form" class="filters">
+        <div class="form-row" style="margin: 0;">
+            <label for="rule-id">Rule</label>
+            <select id="rule-id">
+                <option value="scanner">scanner</option>
+                <option value="cred_stuffing">cred_stuffing</option>
+                <option value="enumeration">enumeration</option>
+                <option value="injection">injection</option>
+                <option value="rate_spike">rate_spike</option>
+            </select>
+        </div>
+        <div class="form-row" style="margin: 0;">
+            <label for="rule-threshold">Threshold</label>
+            <input id="rule-threshold" type="number" step="0.5" min="0.5" value="5" required>
+        </div>
+        <div class="form-row" style="margin: 0;">
+            <label for="rule-window">Window (s)</label>
+            <input id="rule-window" type="number" min="1" value="60" required>
+        </div>
+        <div class="form-row" style="margin: 0;">
+            <label for="rule-enabled">Enabled</label>
+            <select id="rule-enabled">
+                <option value="true">True</option>
+                <option value="false">False</option>
+            </select>
+        </div>
+        <button type="submit">Update Rule</button>
+    </form>
+    <p id="rule-msg"></p>
+</div>
+
+<div class="card">
+    <h2 style="margin-top: 0;">Create User</h2>
+    <form id="user-form" class="filters">
+        <div class="form-row" style="margin: 0;">
+            <label for="new-user">Username</label>
+            <input id="new-user" type="text" required minlength="3">
+        </div>
+        <div class="form-row" style="margin: 0;">
+            <label for="new-pass">Password</label>
+            <input id="new-pass" type="password" required minlength="8">
+        </div>
+        <div class="form-row" style="margin: 0;">
+            <label for="new-role">Role</label>
+            <select id="new-role">
+                <option value="analyst">analyst</option>
+                <option value="viewer">viewer</option>
+                <option value="admin">admin</option>
+            </select>
+        </div>
+        <button type="submit">Create</button>
+    </form>
+    <p id="user-msg"></p>
+</div>
+
+<div class="card">
+    <h2 style="margin-top: 0;">Append-Only Audit Log</h2>
+    <table>
+        <thead><tr><th>Time</th><th>Actor</th><th>Role</th><th>Action</th><th>Target</th><th>Result</th><th>Detail</th></tr></thead>
+        <tbody id="audit-tbody"><tr><td colspan="7">Loading...</td></tr></tbody>
+    </table>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const csrf = document.querySelector('meta[name="csrf-token"]')?.content || "";
+function esc(s) { const d = document.createElement("div"); d.textContent = s ?? ""; return d.innerHTML; }
+
+async function loadAudit() {
+    const r = await fetch("/api/admin/audit");
+    const tbody = document.getElementById("audit-tbody");
+    if (!r.ok) { tbody.innerHTML = '<tr><td colspan="7">Failed to load audit log.</td></tr>'; return; }
+    const { items } = await r.json();
+    tbody.innerHTML = items.map(e => `
+        <tr>
+            <td>${esc(new Date(e.ts * 1000).toLocaleString())}</td>
+            <td>${esc(e.actor)}</td>
+            <td>${esc(e.role)}</td>
+            <td><code>${esc(e.action)}</code></td>
+            <td><code>${esc(e.target)}</code></td>
+            <td>${esc(e.result)}</td>
+            <td><code>${esc(e.detail_json)}</code></td>
+        </tr>
+    `).join("") || '<tr><td colspan="7">No audit events.</td></tr>';
+}
+
+document.getElementById("rule-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const ruleId = document.getElementById("rule-id").value;
+    const threshold = Number(document.getElementById("rule-threshold").value);
+    const window_s = Number(document.getElementById("rule-window").value);
+    const enabled = document.getElementById("rule-enabled").value === "true";
+
+    if (!confirm(`Confirm updating ${ruleId} (threshold=${threshold}, window=${window_s}s)?`)) return;
+    const r = await fetch(`/api/admin/rules/${encodeURIComponent(ruleId)}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json", "X-CSRF-Token": csrf },
+        body: JSON.stringify({ enabled, threshold, window_s, confirm: true })
+    });
+    const data = await r.json().catch(() => ({}));
+    document.getElementById("rule-msg").textContent = r.ok
+        ? `Updated ${ruleId} to version ${data.version}`
+        : (data?.error?.message || "Update failed");
+    loadAudit();
+});
+
+document.getElementById("user-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const r = await fetch("/api/admin/users", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-CSRF-Token": csrf },
+        body: JSON.stringify({
+            username: document.getElementById("new-user").value,
+            password: document.getElementById("new-pass").value,
+            role: document.getElementById("new-role").value
+        })
+    });
+    const data = await r.json().catch(() => ({}));
+    document.getElementById("user-msg").textContent = r.ok
+        ? `Created user ${data.username} (${data.role})`
+        : (data?.error?.message || "Create failed");
+    loadAudit();
+});
+
+loadAudit();
+</script>
+{% endblock %}

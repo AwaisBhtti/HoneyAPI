@@ -53,3 +53,60 @@ def dashboard_page(
     if not user:
         return RedirectResponse(url="/console/login", status_code=302)
     return templates.TemplateResponse(request, "dashboard.html", {"user": user})
+
+
+@router.get("/console/requests/{request_id}", response_class=HTMLResponse)
+def request_detail_page(
+    request_id: str,
+    request: Request,
+    session_id: str | None = Cookie(default=None, alias=SESSION_COOKIE_NAME),
+):
+    user = _optional_session(request, session_id)
+    if not user:
+        return RedirectResponse(url="/console/login", status_code=302)
+    return templates.TemplateResponse(request, "request_detail.html", {"user": user, "request_id": request_id})
+
+
+@router.get("/console/fingerprints/{fingerprint_id}/timeline", response_class=HTMLResponse)
+def timeline_page(
+    fingerprint_id: str,
+    request: Request,
+    session_id: str | None = Cookie(default=None, alias=SESSION_COOKIE_NAME),
+):
+    user = _optional_session(request, session_id)
+    if not user:
+        return RedirectResponse(url="/console/login", status_code=302)
+    return templates.TemplateResponse(request, "timeline.html", {"user": user, "fingerprint_id": fingerprint_id})
+
+
+@router.get("/console/alerts", response_class=HTMLResponse)
+def alerts_page(
+    request: Request,
+    session_id: str | None = Cookie(default=None, alias=SESSION_COOKIE_NAME),
+):
+    user = _optional_session(request, session_id)
+    if not user:
+        return RedirectResponse(url="/console/login", status_code=302)
+    return templates.TemplateResponse(request, "alerts.html", {"user": user})
+
+
+@router.get("/console/replay", response_class=HTMLResponse)
+def replay_page(
+    request: Request,
+    session_id: str | None = Cookie(default=None, alias=SESSION_COOKIE_NAME),
+):
+    user = _optional_session(request, session_id)
+    if not user:
+        return RedirectResponse(url="/console/login", status_code=302)
+    return templates.TemplateResponse(request, "replay.html", {"user": user})
+
+
+@router.get("/console/admin", response_class=HTMLResponse)
+def admin_page(
+    request: Request,
+    session_id: str | None = Cookie(default=None, alias=SESSION_COOKIE_NAME),
+):
+    user = _optional_session(request, session_id)
+    if not user:
+        return RedirectResponse(url="/console/login", status_code=302)
+    return templates.TemplateResponse(request, "admin.html", {"user": user})
