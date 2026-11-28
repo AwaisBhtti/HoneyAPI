@@ -8,6 +8,7 @@ from app.api.auth import router as auth_router
 from app.api.console import router as console_router
 from app.api.data import router as data_router
 from app.api.decoy import router as decoy_router
+from app.api.export import router as export_router
 from app.api.replay import router as replay_router
 from app.config import MAX_BODY_BYTES
 from app.db.seed import seed_db
@@ -38,6 +39,7 @@ def create_app() -> FastAPI:
     app.include_router(auth_router)
     app.include_router(data_router)
     app.include_router(admin_router)
+    app.include_router(export_router)
     app.include_router(replay_router)
     app.include_router(decoy_router)
 
