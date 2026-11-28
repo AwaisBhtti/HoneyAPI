@@ -27,3 +27,5 @@ exports/
 .vscode/
 .idea/
 
+# Eval Results
+docs/eval_results.json
