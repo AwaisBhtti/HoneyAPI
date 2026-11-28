@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Fixture Replay — HoneyAPI{% endblock %}
+{% block content %}
+<h1>Fixture Replay</h1>
+<div class="card" style="max-width: 600px;">
+    <p>Upload a <code>.jsonl</code> fixture file (max 1 MB) to run it through the HoneyAPI detection pipeline.</p>
+    <form id="replay-form">
+        <div class="form-row">
+            <label for="fixture-file">JSONL Fixture File</label>
+            <input id="fixture-file" type="file" accept=".jsonl" required>
+        </div>
+        <button type="submit">Run Replay</button>
+    </form>
+    <pre id="replay-output" style="margin-top: 1rem; white-space: pre-wrap;"></pre>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const csrf = document.querySelector('meta[name="csrf-token"]')?.content || "";
+document.getElementById("replay-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const out = document.getElementById("replay-output");
+    const file = document.getElementById("fixture-file").files[0];
+    if (!file) return;
+    const fd = new FormData();
+    fd.append("file", file);
+    const r = await fetch("/api/replay", {
+        method: "POST",
+        headers: { "X-CSRF-Token": csrf },
+        body: fd
+    });
+    const data = await r.json().catch(() => ({}));
+    out.textContent = JSON.stringify(data, null, 2);
+});
+</script>
+{% endblock %}

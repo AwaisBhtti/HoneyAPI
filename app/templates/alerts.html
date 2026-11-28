@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Alerts — HoneyAPI{% endblock %}
+{% block content %}
+<h1>Alerts</h1>
+<div class="card">
+    <table aria-label="Security alerts">
+        <thead>
+            <tr>
+                <th>Created</th>
+                <th>Fingerprint</th>
+                <th>Rule</th>
+                <th>Severity</th>
+                <th>Recommended Action</th>
+                <th>Status</th>
+                {% if user.role in ("admin", "analyst") %}<th>Action</th>{% endif %}
+            </tr>
+        </thead>
+        <tbody id="alerts-tbody">
+            <tr><td colspan="7">Loading...</td></tr>
+        </tbody>
+    </table>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const canAck = {{ (user.role in ("admin", "analyst")) | tojson }};
+const csrf = document.querySelector('meta[name="csrf-token"]')?.content || "";
+function esc(s) { const d = document.createElement("div"); d.textContent = s ?? ""; return d.innerHTML; }
+
+async function loadAlerts() {
+    const tbody = document.getElementById("alerts-tbody");
+    const r = await fetch("/api/alerts");
+    if (!r.ok) { tbody.innerHTML = '<tr><td colspan="7">Failed to load alerts.</td></tr>'; return; }
+    const { items } = await r.json();
+    if (!items.length) { tbody.innerHTML = '<tr><td colspan="7">No alerts.</td></tr>'; return; }
+
+    tbody.innerHTML = items.map(a => `
+        <tr>
+            <td>${esc(new Date(a.created_at * 1000).toLocaleString())}</td>
+            <td><code>${esc(a.fingerprint_id)}</code></td>
+            <td><code>${esc(a.rule_id)}</code></td>
+            <td><span class="badge badge-${esc(a.severity)}">${esc(a.severity)}</span></td>
+            <td>${esc(a.recommended_action)}</td>
+            <td>${esc(a.status)}</td>
+            ${canAck ? `<td>${a.status === "open" ? `<button type="button" onclick="ackAlert('${esc(a.id)}')">Acknowledge</button>` : esc(a.ack_by || "—")}</td>` : ""}
+        </tr>
+    `).join("");
+}
+
+async function ackAlert(id) {
+    if (!confirm("Confirm acknowledging this alert?")) return;
+    const r = await fetch(`/api/alerts/${encodeURIComponent(id)}/ack`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-CSRF-Token": csrf },
+        body: JSON.stringify({ confirm: true })
+    });
+    if (r.ok) loadAlerts();
+}
+
+loadAlerts();
+</script>
+{% endblock %}
