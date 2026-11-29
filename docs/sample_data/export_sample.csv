@@ -1,0 +1,23 @@
+request_id,ts,method,path,fingerprint_id,total_score,severity,recommended_action,rule_id,rule_version,reason
+25852aaa-9991-4142-90cf-0ed235439383,1795993208.3539486,GET,/admin,fp-cffa4813d2b0,0.0,info,monitor,,,
+d8dfd610-5f61-4fa6-aa38-00ecdb59c8c6,1795993208.3464375,POST,/api/v1/login,fp-a98578708afc,0.0,info,monitor,,,
+5c3ed256-e93d-44c1-be1e-ac68dc90cb8b,1795993208.3388095,POST,/wp-login.php,fp-a98578708afc,0.0,info,monitor,,,
+02f296e4-3efe-407f-9079-22b439454024,1795993208.3304875,GET,/api/v1/users,fp-fa0c0efa4f69,0.0,info,monitor,,,
+2169fd6f-efd7-4e4d-9b35-1c4d82b9294c,1795993208.2978497,GET,/ping,fp-f073808a9dab,80.0,critical,recommend_block,injection,1.0,"injection: 2 suspicious pattern(s) matched (path_traversal in query:host, cmd_injection in query:host), threshold=1"
+f1b4868b-245b-4df3-8aaf-1fca8f6ada84,1795993208.289285,POST,/api/v1/login,fp-f073808a9dab,60.0,high,investigate,injection,1.0,"injection: 1 suspicious pattern(s) matched (sqli_comment in body), threshold=1"
+398028ce-a76f-4a33-8d7a-a9b4290f75d8,1795993208.2802129,GET,/etc/passwd,fp-f073808a9dab,60.0,high,investigate,injection,1.0,"injection: 1 suspicious pattern(s) matched (path_traversal in path), threshold=1"
+70cbaac9-769c-4c50-84a1-9dae69985c16,1795993208.2720964,GET,/products,fp-ed72cfd462f0,0.0,info,monitor,,,
+f0c5aa25-eddf-4177-a30c-16c2f4f10599,1795993208.2626061,GET,/search,fp-f073808a9dab,60.0,high,investigate,injection,1.0,"injection: 1 suspicious pattern(s) matched (xss_script in query:q), threshold=1"
+efbdf83a-8181-403c-81b9-eed28775c5a2,1795993208.251004,GET,/search,fp-f073808a9dab,60.0,high,investigate,injection,1.0,"injection: 1 suspicious pattern(s) matched (sqli_union in query:q), threshold=1"
+d6dc0597-9961-46f9-a64c-4405619933f9,1795993208.2426486,GET,/search,fp-ed72cfd462f0,0.0,info,monitor,,,
+cab895b0-cb65-4f25-9365-1b427389ab91,1795993208.2336392,GET,/api/v1/users,fp-f073808a9dab,60.0,high,investigate,injection,1.0,"injection: 1 suspicious pattern(s) matched (sqli_tautology in query:id), threshold=1"
+acd1cb43-6f54-4d29-aee4-316361296254,1795993208.1968453,GET,/admin,fp-b5d197cd8982,80.0,critical,recommend_block,scanner,1.0,"scanner: known scanner tool 'nikto' in User-Agent; 2 distinct sensitive path(s) in 60s (/admin, /cgi-bin/test), threshold=4"
+c85a9399-965d-4e7c-9308-ecb4f0dae5f3,1795993208.1892664,GET,/cgi-bin/test,fp-b5d197cd8982,80.0,critical,recommend_block,scanner,1.0,"scanner: known scanner tool 'nikto' in User-Agent; 1 distinct sensitive path(s) in 60s (/cgi-bin/test), threshold=4"
+26e4b2d8-3580-4e48-835f-2513ceec6f90,1795993208.1781347,GET,/,fp-b5d197cd8982,80.0,critical,recommend_block,scanner,1.0,"scanner: known scanner tool 'nikto' in User-Agent; 0 distinct sensitive path(s) in 60s (none), threshold=4"
+55426850-721a-4147-b106-a6b1edf74c38,1795993208.16944,GET,/.git/config,fp-72d702619f7f,75.0,high,investigate,scanner,1.0,"scanner: 6 distinct sensitive path(s) from 10.2.0.5 in 60s (/.env, /.git/config, /admin, /backup.zip, /phpmyadmin, /wp-login.php), threshold=4"
+1e6c22f1-dfb1-4131-a100-365eaf329e24,1795993208.1614587,GET,/phpmyadmin,fp-72d702619f7f,62.5,high,investigate,scanner,1.0,"scanner: 5 distinct sensitive path(s) from 10.2.0.5 in 60s (/.env, /admin, /backup.zip, /phpmyadmin, /wp-login.php), threshold=4"
+d21733b4-18d3-42f7-bc84-9a3b5914fa0d,1795993208.1544254,GET,/backup.zip,fp-72d702619f7f,50.0,medium,review,scanner,1.0,"scanner: 4 distinct sensitive path(s) from 10.2.0.5 in 60s (/.env, /admin, /backup.zip, /wp-login.php), threshold=4"
+b3fa60eb-87b1-4a46-85f0-667cd7636585,1795993208.1467905,GET,/wp-login.php,fp-72d702619f7f,0.0,info,monitor,,,
+db73a920-03c7-4a82-a8e4-255a58331ba4,1795993208.1386569,GET,/admin,fp-72d702619f7f,0.0,info,monitor,,,
+ad5bd3df-a526-46be-bde6-dffc32222ee3,1795993208.1306472,GET,/.env,fp-72d702619f7f,0.0,info,monitor,,,
+971c1798-956d-4a8c-9274-7945cb78bf32,1795993208.1226196,GET,/,fp-72d702619f7f,0.0,info,monitor,,,
