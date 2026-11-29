@@ -213,3 +213,24 @@ def sim_ip():
     """A source IP no other test uses (rules look at same-IP history)."""
     n = next(_ip_counter)
     return f"10.200.{n // 250}.{n % 250 + 1}"
+
+
+# ---------- evidence records for tools/record_results.py ----------
+
+@pytest.fixture()
+def record(request):
+    """record(case, input=..., expected=..., actual=..., evidence=...).
+
+    Values must be deterministic across runs (no random ids, times or ports).
+    Written only when tools/record_results.py sets HONEYAPI_RESULTS_DIR.
+    """
+    def _record(case, **fields):
+        target = os.environ.get("HONEYAPI_RESULTS_DIR")
+        if not target:
+            return
+        name = request.node.name
+        entry = {"case": case, "test": f"{request.node.path.name}::{name}", **fields}
+        slug = "".join(c if c.isalnum() or c in "-_" else "_" for c in f"{case}-{name}")
+        Path(target, slug + ".json").write_text(json.dumps(entry, indent=2), encoding="utf-8")
+
+    return _record
