@@ -9,7 +9,10 @@ Pure function, no FastAPI or database imports. Rules:
 """
 from __future__ import annotations
 
+import hashlib
+import hmac
 import re
+import secrets
 import time
 import uuid
 from urllib.parse import unquote
@@ -57,6 +60,36 @@ def _resolve_dot_segments(path: str) -> str:
     return resolved
 
 
+# Secrets in the path: key=value, key:value, "Bearer x". The value runs to the
+# next "/" or "&" so the number of segments (used by detection) is preserved.
+_PATH_KEY_RE = re.compile(r"([^/?&=:;,\s]+)([=:])")
+_PATH_VALUE_RE = re.compile(r"[^/&]+")
+_PATH_AUTH_RE = re.compile(r"(?i)\b(bearer|basic)(\s+)([^/&\s]+)")
+_MASK_KEY = secrets.token_bytes(32)
+
+
+def _mask(value: str) -> str:
+    """Different secrets get different markers, so distinct paths stay distinct.
+    The key is random per process, so a marker cannot be used to guess the value."""
+    tag = hmac.new(_MASK_KEY, value.encode("utf-8", "replace"), hashlib.sha256).hexdigest()[:8]
+    return f"{REDACTED}-{tag}"
+
+
+def _redact_path(path: str) -> str:
+    out: list[str] = []
+    pos = 0
+    for m in _PATH_KEY_RE.finditer(path):
+        key = m.group(1)
+        if m.start() < pos or redact_dict({key: ""})[key] != REDACTED:
+            continue
+        value = _PATH_VALUE_RE.match(path, m.end())
+        if value:
+            out += [path[pos:m.end()], _mask(value.group())]
+            pos = value.end()
+    path = "".join(out) + path[pos:]
+    return _PATH_AUTH_RE.sub(lambda m: m.group(1) + m.group(2) + _mask(m.group(3)), path)
+
+
 def _redact_body(text: str) -> str:
     text = _JSON_SECRET_RE.sub(lambda m: m.group(1) + '"' + REDACTED + '"', text)
     return redact_text(text)
@@ -73,7 +106,7 @@ def normalize_request(raw: RawRequest, *, now: float | None = None) -> Normalize
         raise ValidationError("path too long")
 
     raw_path = _printable(unquote(raw.path))[:MAX_PATH]  # decode exactly once
-    path = _resolve_dot_segments(raw_path)
+    path = _redact_path(_resolve_dot_segments(raw_path))  # stored and served; raw_path is not
 
     clean_q = redact_dict({str(k): str(v) for k, v in list(raw.query.items())[:MAX_QUERY_PARAMS]})
     query = {k[:MAX_QUERY_KEY]: _printable(str(v))[:MAX_QUERY_VALUE] for k, v in clean_q.items()}
