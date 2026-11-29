@@ -91,8 +91,8 @@ def _redact_path(path: str) -> str:
 
 
 def _redact_body(text: str) -> str:
-    text = _JSON_SECRET_RE.sub(lambda m: m.group(1) + '"' + REDACTED + '"', text)
-    return redact_text(text)
+    text = redact_text(text)  # first: it handles whole arrays/objects the regex below would split
+    return _JSON_SECRET_RE.sub(lambda m: m.group(1) + '"' + REDACTED + '"', text)
 
 
 def normalize_request(raw: RawRequest, *, now: float | None = None) -> NormalizedRequest:
