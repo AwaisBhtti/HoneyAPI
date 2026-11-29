@@ -11,6 +11,7 @@ from app.config import SESSION_IDLE_TIMEOUT_S
 from app.db.repo import db_session, execute, fetch_one, insert_audit_event
 from app.security.csrf import generate_csrf_token, verify_csrf_token
 from app.security.passwords import verify_password
+from app.security.redaction import redact_text
 
 router = APIRouter(prefix="/console", tags=["auth"])
 
@@ -74,13 +75,14 @@ def login(payload: LoginRequest, response: Response) -> dict[str, Any]:
         if user is None:
             insert_audit_event(
                 conn,
-                actor=payload.username,
+                actor=redact_text(payload.username),
                 role="unauthenticated",
                 action="LOGIN",
                 target="console",
                 result="failure",
                 detail={"reason": "invalid_credentials"},
             )
+            conn.commit()  # keep the audit row: raising below rolls the session back
             raise _auth_error()
 
         if user["locked_until"] is not None and user["locked_until"] > now:
@@ -93,6 +95,7 @@ def login(payload: LoginRequest, response: Response) -> dict[str, Any]:
                 result="locked",
                 detail={"locked_until": user["locked_until"]},
             )
+            conn.commit()
             raise HTTPException(
                 status_code=429,
                 detail={"error": {"code": "RATE_LIMITED", "message": "Too many failed attempts; try again later"}},
