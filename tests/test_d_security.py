@@ -265,13 +265,11 @@ def test_live_decoy_redacts_headers_form_json_and_query(anon, db):
     assert "[REDACTED]" in stored["/api/v1/login"]["body_excerpt"]
 
 
-@pytest.mark.xfail(strict=True, reason="G-17 viewer can read a secret placed in a path (fix/b-redaction-path)")
 def test_viewer_cannot_read_a_path_secret(anon, login):
     anon.get("/api/v1/users/password=LIVE-path-secret")
     assert "LIVE-path-secret" not in login("viewer")[0].get("/api/requests").text
 
 
-@pytest.mark.xfail(strict=True, reason="G-21 form keys and headers are stored raw (fix/a-redaction-keys)")
 @pytest.mark.parametrize("kwargs", [
     {"data": {"access_token": "LIVE-variant"}},
     {"headers": {"x-access-token": "LIVE-variant"}},
@@ -283,8 +281,13 @@ def test_live_decoy_redacts_variants(anon, db, kwargs):
 
 
 @pytest.mark.xfail(strict=True, reason="G-22 secret fields are redacted before detection, so payloads in them are not scanned")
-def test_injection_in_a_json_password_field_is_detected(anon, db):
-    anon.post("/api/v1/login", json={"username": "u", "password": "' OR '1'='1"})
+@pytest.mark.parametrize("kwargs", [
+    {"json": {"username": "u", "password": "' OR '1'='1"}},
+    {"data": {"log": "u", "pwd": "' OR '1'='1"}},
+    {"params": {"password": "' OR '1'='1"}},
+], ids=["json", "form", "query"])
+def test_injection_in_a_password_field_is_detected(anon, db, kwargs):
+    anon.post("/api/v1/login", **kwargs)
     assert db.rows("SELECT * FROM rule_results WHERE rule_id = 'injection' AND triggered = 1")
 
 
