@@ -18,7 +18,7 @@ import uuid
 from urllib.parse import unquote
 
 from app.engine.models import NormalizedRequest, RawRequest, ValidationError
-from app.security.redaction import REDACTED, redact_dict, redact_headers, redact_text
+from app.security.redaction import REDACTED, redact_dict, redact_headers, redact_text, redact_userinfo
 
 ALLOWED_METHODS = {"GET", "POST", "PUT", "DELETE", "PATCH", "HEAD", "OPTIONS"}
 
@@ -60,9 +60,12 @@ def _resolve_dot_segments(path: str) -> str:
     return resolved
 
 
-# Secrets in the path: key=value, key:value, "Bearer x". The value runs to the
-# next "/" or "&" so the number of segments (used by detection) is preserved.
-_PATH_KEY_RE = re.compile(r"([^/?&=:;,\s]+)([=:])")
+# Secrets in the path: key=value, key:value, key%3Dvalue (double-encoded input),
+# "Bearer x" and user:password@host. The value runs to the next "/" or "&" so the
+# number of segments (used by detection) is preserved.
+_PATH_KEY_RE = re.compile(
+    r"(?:(?<![^/?&=:;,\s])|(?<=%3[Dd]))([^/?&=:;,\s]+?)([=:]|%3[Dd])"
+)
 _PATH_VALUE_RE = re.compile(r"[^/&]+")
 _PATH_AUTH_RE = re.compile(r"(?i)\b(bearer|basic)(\s+)([^/&\s]+)")
 _MASK_KEY = secrets.token_bytes(32)
@@ -86,7 +89,7 @@ def _redact_path(path: str) -> str:
         if value:
             out += [path[pos:m.end()], _mask(value.group())]
             pos = value.end()
-    path = "".join(out) + path[pos:]
+    path = redact_userinfo("".join(out) + path[pos:], _mask)
     return _PATH_AUTH_RE.sub(lambda m: m.group(1) + m.group(2) + _mask(m.group(3)), path)
 
 
