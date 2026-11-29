@@ -208,7 +208,6 @@ def test_interactive_api_docs_are_disabled(anon):
         assert anon.get(url).status_code == 404
 
 
-@pytest.mark.xfail(strict=True, reason="G-23 /openapi.json is served without authentication")
 def test_api_schema_is_not_public(anon):
     assert anon.get("/openapi.json").status_code in (401, 403, 404)
 
