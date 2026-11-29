@@ -5,7 +5,6 @@ import sqlite3
 import pytest
 
 RULE = {"enabled": True, "threshold": 7.0, "window_s": 10, "confirm": True}
-G20 = "G-20 audit row is rolled back (fixed on fix/a-audit-failed-login)"
 
 
 @pytest.fixture()
@@ -87,13 +86,11 @@ def test_no_api_changes_audit_rows(login, activity, db, method, url):
     assert db.count("audit_events") == before
 
 
-@pytest.mark.xfail(strict=True, reason=G20)
 def test_unknown_user_login_is_audited(anon, audit_since):
     anon.post("/console/login", json={"username": "ghost-user", "password": "x"})
     assert audit_since(action="LOGIN")
 
 
-@pytest.mark.xfail(strict=True, reason=G20)
 def test_locked_account_attempt_is_audited(anon, audit_since):
     for _ in range(6):
         anon.post("/console/login", json={"username": "analyst", "password": "wrong-password"})

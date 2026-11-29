@@ -161,7 +161,6 @@ def test_t6_no_forbidden_string_anywhere(login, replay, load_fixture, expected, 
     assert marked >= len(forbidden)
 
 
-@pytest.mark.xfail(strict=True, reason="G-17 secret in the request path is stored raw (fix/b-redaction-path)")
 def test_t6_secret_in_path_is_redacted(login, replay, db, sim_ip):
     client, csrf = login("analyst")
     body = replay(client, csrf, [{"path": "/login?password=FAKE-path-secret", "sim_ip": sim_ip}]).json()
@@ -169,7 +168,6 @@ def test_t6_secret_in_path_is_redacted(login, replay, db, sim_ip):
     assert [w for w, text in surfaces.items() if "FAKE-path-secret" in text] == []
 
 
-@pytest.mark.xfail(strict=True, reason="G-21 redaction misses secret field names, formats and headers (fix/a-redaction-keys)")
 @pytest.mark.parametrize("line", [
     {"body": "client_secret=FAKE-extra-secret"},
     {"body": '{"password": ["x", "FAKE-extra-secret"]}'},
