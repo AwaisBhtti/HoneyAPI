@@ -52,6 +52,14 @@ def test_export_omits_source_ip_body_headers_and_query(analyst, fmt):
         assert hidden not in text
 
 
+@pytest.mark.xfail(strict=True, reason="G-25 rule reasons put the source address into the export")
+@pytest.mark.parametrize("fmt", ["json", "csv"])
+def test_export_reasons_do_not_name_the_source_address(analyst, fmt):
+    client, send = analyst
+    send([{"path": p, "sim_ip": "10.214.9.9"} for p in ("/.env", "/admin", "/wp-login.php", "/backup.zip")])
+    assert "10.214.9.9" not in client.get(f"/api/export?format={fmt}").text
+
+
 @pytest.mark.parametrize("fmt", ["json", "csv"])
 def test_export_redacts_secrets_in_path(analyst, db, fmt):
     """Export applies its own redaction, even to a value that reached storage."""
