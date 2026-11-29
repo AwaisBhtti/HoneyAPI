@@ -1,6 +1,6 @@
 # HoneyAPI Measurements
 
-**Measured on `main` at `e895609`. To be re-measured after the G-23 and G-24 fixes merge.**
+Measured on `main` at `f6741d6` (tag `v0.9-freeze`).
 
 Environment: Windows 11 (10.0.26300), Python 3.12.7, Intel Core i5-1135G7, 16 GB RAM, local disk.
 
@@ -56,18 +56,18 @@ Requirement coverage is traced in [test_plan.md](test_plan.md). Line coverage of
 
 | Measurement | What is timed | Samples | Mean | p95 | Max |
 |---|---|---|---|---|---|
-| Engine only | normalize to alert, in memory | 89 | 0.107 ms | 0.147 ms | 0.309 ms |
-| Pipeline end to end | `process_request` with SQLite reads, writes and commit; fixtures, 10 rounds | 890 | 11.4 ms | 13.9 ms | 322 ms |
-| Busy source | same, last 100 of 600 requests from one IP (history limit 500) | 100 | 23.0 ms | 29.0 ms | 32.8 ms |
-| Decoy request in process | `GET /admin` through the web stack, no network | 200 | 20.6 ms | 28.5 ms | 248 ms |
+| Engine only | normalize to alert, in memory | 89 | 0.114 ms | 0.160 ms | 0.306 ms |
+| Pipeline end to end | `process_request` with SQLite reads, writes and commit; fixtures, 10 rounds | 890 | 11.1 ms | 14.5 ms | 329 ms |
+| Busy source | same, last 100 of 600 requests from one IP (history limit 500) | 100 | 24.6 ms | 31.4 ms | 45.5 ms |
+| Decoy request in process | `GET /admin` through the web stack, no network | 200 | 24.2 ms | 32.6 ms | 124 ms |
 
-A second run gave pipeline mean 11.4 ms and p95 14.0 ms, busy-source mean 21.2 ms, decoy mean 21.4 ms.
+A second run gave pipeline mean 11.6 ms and p95 14.6 ms, busy-source mean 27.1 ms (max 247 ms), decoy mean 23.1 ms.
 
 Reading the figures:
 
 - **The engine figure is not the system's latency.** Storage dominates: the end-to-end mean is about 100 times larger.
 - Cost grows with the history of one source, because up to 500 of its recent requests are loaded and re-evaluated.
-- Maximum values are single outliers (210 to 330 ms in both runs). Their cause was not investigated.
+- Maximum values are single outliers that differ widely between runs (45 to 330 ms). Their cause was not investigated.
 - No concurrent load was measured, and no network is included.
 
 ## 4. Test results
