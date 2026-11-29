@@ -30,10 +30,10 @@ Telemetry is cleared between tests. The audit table cannot be cleared, so audit 
 | Authentication and sessions | lockout, expiry, logout, cookie flags | `tests/test_d_auth.py` |
 | CSRF | all six mutating routes | `tests/test_d_csrf.py` |
 | Role-based access | endpoint by role matrix, viewer redaction | `tests/test_d_rbac.py` |
-| Append-only audit | events, triggers, no secrets | `tests/test_d_audit.py` |
+| Append-only audit | events, triggers, no secrets, failed logins | `tests/test_d_audit.py`, `tests/test_d_audit_failed_login.py` |
 | Admin functions | rule changes, user management | `tests/test_d_admin.py` |
 | Console pages | session redirect, navigation, escaping | `tests/test_d_ui.py` |
-| Security | injection, XSS, escalation, traversal, redaction, error shape | `tests/test_d_security.py` |
+| Security | injection, XSS, escalation, traversal, redaction, error shape, schema exposure | `tests/test_d_security.py`, `tests/test_d_browser_xss.py`, `tests/test_d_openapi_off.py` |
 
 ## 3. Mandatory evaluation cases
 
@@ -50,7 +50,7 @@ Telemetry is cleared between tests. The audit table cannot be cleared, so audit 
 
 Expected rules, alerts and forbidden strings come from `fixtures/expected.json`. Live replay ignores the fixtures' time offsets, so T2 and T3 may also trigger `rate_spike`; tests assert that the expected rule is present, not that it is alone.
 
-`tests/test_d_t6_redaction_keys.py` and `tests/test_d_t6_redaction_path.py` arrive with the G-21 and G-17 fix pull requests.
+The T6 redaction variants are in `tests/test_d_t6_redaction_path.py` (G-17), `_keys.py` (G-21) and `_formats.py` (G-24).
 
 ## 4. Result record
 
