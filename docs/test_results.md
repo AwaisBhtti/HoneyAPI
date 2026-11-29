@@ -1,6 +1,6 @@
 # HoneyAPI Test Results: mandatory evaluation cases
 
-Generated 2026-11-29 22:39 UTC from commit `a247a00` by `python tools/record_results.py`. Do not edit by hand.
+Generated 2026-11-29 23:07 UTC from commit `a5e29ca` by `python tools/record_results.py`. Do not edit by hand.
 
 Request ids are random per run, so evidence cites test ids, fixture line numbers and fingerprint ids, which are stable.
 
@@ -14,7 +14,7 @@ Request ids are random per run, so evidence cites test ids, fixture line numbers
 | T3 | 1 | 0 | 0 |
 | T4 | 1 | 0 | 0 |
 | T5 | 1 | 0 | 0 |
-| T6 | 18 | 0 | 0 |
+| T6 | 28 | 0 | 0 |
 | T-final | 28 | 0 | 3 |
 
 ## Baseline
@@ -60,6 +60,16 @@ Request ids are random per run, so evidence cites test ids, fixture line numbers
 | T6 | 3 test(s) | t6 extra secret variants are redacted | as expected | `test_d_cases_t1_t6.py::test_t6_extra_secret_variants_are_redacted` | PASS |
 | T6 | t6_privacy.jsonl, 4 lines carrying 6 fake secrets | no forbidden string in any table, API response or export | 0 leaks; 6 [REDACTED] markers stored | `test_d_cases_t1_t6.py::test_t6_no_forbidden_string_anywhere`; searched 11 tables, API responses for 3 roles, JSON and CSV export | PASS |
 | T6 | 1 test(s) | t6 secret in path is redacted | as expected | `test_d_cases_t1_t6.py::test_t6_secret_in_path_is_redacted` | PASS |
+| T6 | 2 test(s) | enumeration still detected | as expected | `test_d_t6_redaction_formats.py::test_enumeration_still_detected` | PASS |
+| T6 | 1 test(s) | every variant was stored | as expected | `test_d_t6_redaction_formats.py::test_every_variant_was_stored` | PASS |
+| T6 | 6 test(s) | headers without secrets are untouched | as expected | `test_d_t6_redaction_formats.py::test_headers_without_secrets_are_untouched` | PASS |
+| T6 | 3 test(s) | injection still detected through raw path | as expected | `test_d_t6_redaction_formats.py::test_injection_still_detected_through_raw_path` | PASS |
+| T6 | 6 test(s) | path secret not stored served or exported | as expected | `test_d_t6_redaction_formats.py::test_path_secret_not_stored_served_or_exported` | PASS |
+| T6 | 7 test(s) | paths without secrets are untouched | as expected | `test_d_t6_redaction_formats.py::test_paths_without_secrets_are_untouched` | PASS |
+| T6 | 4 test(s) | payloads outside secret fields survive | as expected | `test_d_t6_redaction_formats.py::test_payloads_outside_secret_fields_survive` | PASS |
+| T6 | 2 test(s) | scanner still counts distinct paths | as expected | `test_d_t6_redaction_formats.py::test_scanner_still_counts_distinct_paths` | PASS |
+| T6 | 34 test(s) | secret not stored served or exported | as expected | `test_d_t6_redaction_formats.py::test_secret_not_stored_served_or_exported` | PASS |
+| T6 | 3 test(s) | username still extractable | as expected | `test_d_t6_redaction_formats.py::test_username_still_extractable` | PASS |
 | T6 | 1 test(s) | every variant was stored twice | as expected | `test_d_t6_redaction_keys.py::test_every_variant_was_stored_twice` | PASS |
 | T6 | 5 test(s) | non secret fields survive | as expected | `test_d_t6_redaction_keys.py::test_non_secret_fields_survive` | PASS |
 | T6 | 1 test(s) | non secret headers and query survive | as expected | `test_d_t6_redaction_keys.py::test_non_secret_headers_and_query_survive` | PASS |
