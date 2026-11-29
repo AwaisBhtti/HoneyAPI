@@ -1,6 +1,6 @@
 # HoneyAPI Test Results: mandatory evaluation cases
 
-Generated 2026-11-29 22:35 UTC from commit `149bfd7` by `python tools/record_results.py`. Do not edit by hand.
+Generated 2026-11-29 23:07 UTC from commit `a5e29ca` by `python tools/record_results.py`. Do not edit by hand.
 
 Request ids are random per run, so evidence cites test ids, fixture line numbers and fingerprint ids, which are stable.
 
@@ -14,8 +14,8 @@ Request ids are random per run, so evidence cites test ids, fixture line numbers
 | T3 | 1 | 0 | 0 |
 | T4 | 1 | 0 | 0 |
 | T5 | 1 | 0 | 0 |
-| T6 | 18 | 0 | 0 |
-| T-final | not run | | |
+| T6 | 28 | 0 | 0 |
+| T-final | 28 | 0 | 3 |
 
 ## Baseline
 
@@ -60,6 +60,16 @@ Request ids are random per run, so evidence cites test ids, fixture line numbers
 | T6 | 3 test(s) | t6 extra secret variants are redacted | as expected | `test_d_cases_t1_t6.py::test_t6_extra_secret_variants_are_redacted` | PASS |
 | T6 | t6_privacy.jsonl, 4 lines carrying 6 fake secrets | no forbidden string in any table, API response or export | 0 leaks; 6 [REDACTED] markers stored | `test_d_cases_t1_t6.py::test_t6_no_forbidden_string_anywhere`; searched 11 tables, API responses for 3 roles, JSON and CSV export | PASS |
 | T6 | 1 test(s) | t6 secret in path is redacted | as expected | `test_d_cases_t1_t6.py::test_t6_secret_in_path_is_redacted` | PASS |
+| T6 | 2 test(s) | enumeration still detected | as expected | `test_d_t6_redaction_formats.py::test_enumeration_still_detected` | PASS |
+| T6 | 1 test(s) | every variant was stored | as expected | `test_d_t6_redaction_formats.py::test_every_variant_was_stored` | PASS |
+| T6 | 6 test(s) | headers without secrets are untouched | as expected | `test_d_t6_redaction_formats.py::test_headers_without_secrets_are_untouched` | PASS |
+| T6 | 3 test(s) | injection still detected through raw path | as expected | `test_d_t6_redaction_formats.py::test_injection_still_detected_through_raw_path` | PASS |
+| T6 | 6 test(s) | path secret not stored served or exported | as expected | `test_d_t6_redaction_formats.py::test_path_secret_not_stored_served_or_exported` | PASS |
+| T6 | 7 test(s) | paths without secrets are untouched | as expected | `test_d_t6_redaction_formats.py::test_paths_without_secrets_are_untouched` | PASS |
+| T6 | 4 test(s) | payloads outside secret fields survive | as expected | `test_d_t6_redaction_formats.py::test_payloads_outside_secret_fields_survive` | PASS |
+| T6 | 2 test(s) | scanner still counts distinct paths | as expected | `test_d_t6_redaction_formats.py::test_scanner_still_counts_distinct_paths` | PASS |
+| T6 | 34 test(s) | secret not stored served or exported | as expected | `test_d_t6_redaction_formats.py::test_secret_not_stored_served_or_exported` | PASS |
+| T6 | 3 test(s) | username still extractable | as expected | `test_d_t6_redaction_formats.py::test_username_still_extractable` | PASS |
 | T6 | 1 test(s) | every variant was stored twice | as expected | `test_d_t6_redaction_keys.py::test_every_variant_was_stored_twice` | PASS |
 | T6 | 5 test(s) | non secret fields survive | as expected | `test_d_t6_redaction_keys.py::test_non_secret_fields_survive` | PASS |
 | T6 | 1 test(s) | non secret headers and query survive | as expected | `test_d_t6_redaction_keys.py::test_non_secret_headers_and_query_survive` | PASS |
@@ -75,3 +85,39 @@ Request ids are random per run, so evidence cites test ids, fixture line numbers
 | T6 | 1 test(s) | scanner on plain sensitive paths unchanged | as expected | `test_d_t6_redaction_path.py::test_scanner_on_plain_sensitive_paths_unchanged` | PASS |
 | T6 | 1 test(s) | scanner still counts paths that differ only in the secret | as expected | `test_d_t6_redaction_path.py::test_scanner_still_counts_paths_that_differ_only_in_the_secret` | PASS |
 | T6 | 1 test(s) | viewer request list hides live path secret | as expected | `test_d_t6_redaction_path.py::test_viewer_request_list_hides_live_path_secret` | PASS |
+
+## T-final
+
+| Case | Input | Expected | Actual | Evidence | Pass/Fail |
+|---|---|---|---|---|---|
+| T-final | 1 test(s) | body at the limit is accepted | as expected | `test_d_tfinal.py::test_body_at_the_limit_is_accepted` | PASS |
+| T-final | 1 test(s) | deeply nested json line fails safely | as expected | `test_d_tfinal.py::test_deeply_nested_json_line_fails_safely` | PASS |
+| T-final | 1 test(s) | failure late in the pipeline rolls back everything | as expected | `test_d_tfinal.py::test_failure_late_in_the_pipeline_rolls_back_everything` | PASS |
+| T-final | decoy hit while the rule engine raises | 500 INTERNAL generic message, no partial rows, server keeps serving | 500 {'error': {'code': 'INTERNAL', 'message': 'An internal error occurred'}}; rows 0; next request 401 | `test_d_tfinal.py::test_internal_failure_is_safe_and_atomic`; monkeypatched app.pipeline.evaluate_rules | PASS |
+| T-final | replay content: array_line | 400 VALIDATION_FAILED, nothing stored | 400 VALIDATION_FAILED, 0 stored | `test_d_tfinal.py::test_invalid_replay_content_is_400[array_line]`; POST /api/replay | PASS |
+| T-final | replay content: bad_method | 400 VALIDATION_FAILED, nothing stored | 400 VALIDATION_FAILED, 0 stored | `test_d_tfinal.py::test_invalid_replay_content_is_400[bad_method]`; POST /api/replay | PASS |
+| T-final | replay content: blank_lines | 400 VALIDATION_FAILED, nothing stored | 400 VALIDATION_FAILED, 0 stored | `test_d_tfinal.py::test_invalid_replay_content_is_400[blank_lines]`; POST /api/replay | PASS |
+| T-final | replay content: empty | 400 VALIDATION_FAILED, nothing stored | 400 VALIDATION_FAILED, 0 stored | `test_d_tfinal.py::test_invalid_replay_content_is_400[empty]`; POST /api/replay | PASS |
+| T-final | replay content: invalid_json | 400 VALIDATION_FAILED, nothing stored | 400 VALIDATION_FAILED, 0 stored | `test_d_tfinal.py::test_invalid_replay_content_is_400[invalid_json]`; POST /api/replay | PASS |
+| T-final | replay content: long_path | 400 VALIDATION_FAILED, nothing stored | 400 VALIDATION_FAILED, 0 stored | `test_d_tfinal.py::test_invalid_replay_content_is_400[long_path]`; POST /api/replay | PASS |
+| T-final | replay content: missing_path | 400 VALIDATION_FAILED, nothing stored | 400 VALIDATION_FAILED, 0 stored | `test_d_tfinal.py::test_invalid_replay_content_is_400[missing_path]`; POST /api/replay | PASS |
+| T-final | replay content: not_utf8 | 400 VALIDATION_FAILED, nothing stored | 400 VALIDATION_FAILED, 0 stored | `test_d_tfinal.py::test_invalid_replay_content_is_400[not_utf8]`; POST /api/replay | PASS |
+| T-final | replay content: relative_path | 400 VALIDATION_FAILED, nothing stored | 400 VALIDATION_FAILED, 0 stored | `test_d_tfinal.py::test_invalid_replay_content_is_400[relative_path]`; POST /api/replay | PASS |
+| T-final | replay content: string_line | 400 VALIDATION_FAILED, nothing stored | 400 VALIDATION_FAILED, 0 stored | `test_d_tfinal.py::test_invalid_replay_content_is_400[string_line]`; POST /api/replay | PASS |
+| T-final | malformed.jsonl, live replay | 400 VALIDATION_FAILED at line 2 | 400 Invalid JSON on line 2; 1 earlier line(s) stored | `test_d_tfinal.py::test_malformed_fixture_live_is_rejected_at_line_2`; POST /api/replay | PASS |
+| T-final | malformed.jsonl, offline engine | lines [2, 3, 4, 5, 6] rejected | lines [2, 3, 4, 5, 6] rejected | `test_d_tfinal.py::test_malformed_fixture_offline_rejects_expected_lines`; tools.evaluate.run_malformed | PASS |
+| T-final | chunked POST over 1 MiB without Content-Length | 413 PAYLOAD_TOO_LARGE, not stored | 413 PAYLOAD_TOO_LARGE, 0 stored | `test_d_tfinal.py::test_oversized_chunked_decoy_body_is_413`; rejected by the decoy handler after reading (G-16) | PASS |
+| T-final | 1 test(s) | oversized chunked login body is 413 | G-16 chunked bodies to JSON endpoints are not capped | `test_d_tfinal.py::test_oversized_chunked_login_body_is_413` | FAIL (known defect G-16) |
+| T-final | POST /api/v1/login with 1 MiB + 1 byte body | 413 PAYLOAD_TOO_LARGE, not stored | 413 PAYLOAD_TOO_LARGE, 0 stored | `test_d_tfinal.py::test_oversized_decoy_body_is_413[/api/v1/login]`; decoy | PASS |
+| T-final | POST /wp-login.php with 1 MiB + 1 byte body | 413 PAYLOAD_TOO_LARGE, not stored | 413 PAYLOAD_TOO_LARGE, 0 stored | `test_d_tfinal.py::test_oversized_decoy_body_is_413[/wp-login.php]`; decoy | PASS |
+| T-final | replay upload big.jsonl over 1 MiB | 413 PAYLOAD_TOO_LARGE | 413 PAYLOAD_TOO_LARGE | `test_d_tfinal.py::test_oversized_replay_upload_is_413[big.jsonl]`; POST /api/replay | PASS |
+| T-final | replay upload big.txt over 1 MiB | 413 PAYLOAD_TOO_LARGE | 413 PAYLOAD_TOO_LARGE | `test_d_tfinal.py::test_oversized_replay_upload_is_413[big.txt]`; POST /api/replay | PASS |
+| T-final | 1 test(s) | partly processed replay is audited | G-02 a partly processed replay writes no FIXTURE_REPLAY audit event | `test_d_tfinal.py::test_partly_processed_replay_is_audited` | FAIL (known defect G-02) |
+| T-final | 1 test(s) | rejected replay stores nothing | G-02 replay is not atomic: lines before the invalid one are stored | `test_d_tfinal.py::test_rejected_replay_stores_nothing` | FAIL (known defect G-02) |
+| T-final | t1_scanner.jsonl replayed twice | both 200, unique request ids, second run raises fewer alerts, counts add up | 200 and 200; 20 unique ids of 20; alerts 3 then 1; rows 20 | `test_d_tfinal.py::test_repeated_replay_is_consistent_and_alerts_are_deduplicated`; POST /api/replay | PASS |
+| T-final | 11 replays within 60 s | ten 200 then 429 RATE_LIMITED | status codes [200, 200, 200, 200, 200, 200, 200, 200, 200, 200, 429] | `test_d_tfinal.py::test_replay_rate_limit`; in-memory limiter | PASS |
+| T-final | 1 test(s) | replay without file is 422 | as expected | `test_d_tfinal.py::test_replay_without_file_is_422` | PASS |
+| T-final | uvicorn stopped and started on the same database | rows intact, seeding idempotent, session valid, limiter reset, audit kept and protected | tables unchanged: True; session 200; replay after restart 200; original password 200; users 4, rules 5, decoys 8 | `test_d_tfinal.py::test_state_survives_a_restart`; subprocess uvicorn; audit actions before restart visible: ['FIXTURE_REPLAY', 'RULE_UPDATE', 'USER_CREATE'] | PASS |
+| T-final | 13 protected calls as unauthenticated | all 401 with a generic error body | status codes [401] | `test_d_tfinal.py::test_unauthorized_requests_get_generic_errors[None]`; see also tests/test_d_rbac.py | PASS |
+| T-final | 9 protected calls as viewer | all 403 with a generic error body | status codes [403] | `test_d_tfinal.py::test_unauthorized_requests_get_generic_errors[viewer]`; see also tests/test_d_rbac.py | PASS |
+| T-final | 4 test(s) | unsupported extension is 400 | as expected | `test_d_tfinal.py::test_unsupported_extension_is_400` | PASS |
