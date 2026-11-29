@@ -1,0 +1,46 @@
+# Clean-checkout Verification
+
+## Run 1: pre-merge candidate
+
+**Status: passed. It must be repeated on `main` after the Role D pull requests merge.**
+
+Environment: Windows 11, Python 3.12.7, Git Bash and Windows PowerShell, Microsoft Edge (headless).
+
+Source: fresh clone of the GitHub repository at `f6741d6`, with the then-local Role D branches merged into it (test branches at `9c4bd21`, documentation branch at `94f3f70`). The documentation written after `94f3f70` was not part of this run; it contains no code.
+
+| Step | Command or action | Result |
+|---|---|---|
+| Clone | `git clone https://github.com/AwaisBhtti/HoneyAPI.git` | `f6741d6`; no `venv`, no database |
+| Environment | `python -m venv venv` | created |
+| Install | `venv/Scripts/python -m pip install -r requirements.txt` | succeeded in about 32 s; `pip check`: no broken requirements |
+| Tests, Git Bash | `sh scripts/check.sh` | 777 passed, 34 xfailed; evaluation 8/8 |
+| Tests, PowerShell | `powershell -ExecutionPolicy Bypass -File scripts/check.ps1` | 777 passed, 34 xfailed; evaluation 8/8; exit 0 |
+| Working tree | `git status --short` | clean after tests and after the server run (`honeyapi.db` is ignored) |
+| First run without password variables | start server on an empty database | three passwords printed; none on the second start |
+| Run | `uvicorn app.main:app --host 127.0.0.1 --port 8000` with password variables | `/health` returns `{"status":"ok"}` |
+| Sign in | admin, analyst, viewer | 200 each, correct role |
+| Replay `normal.jsonl` | analyst | 15 replayed, all `info`, no alerts |
+| Replay `t4_injection.jsonl` | analyst | injection on lines 1, 3, 4, 6, 7, 8; 2 alerts |
+| Viewer on admin API | `GET /api/admin/audit` | 403; `AUTHZ_DENIED` audited |
+| Replay `t6_privacy.jsonl` and export | JSON and CSV | no fixture secret in either; no `src_ip` column |
+| Rule change | enumeration 5 to 12, replay `t3_enum_run2.jsonl`, restore | enumeration fired before, not after; two `RULE_UPDATE` rows |
+| API schema | `GET /openapi.json` | stable 404 |
+| README `curl` commands | login, replay, export | worked as written |
+| Restart | stop and start on the same database | 47 requests before and after; session still valid |
+
+### Without internet in the browser
+
+Headless Edge was started with name resolution blocked for every host except `127.0.0.1`.
+
+| Check | Result |
+|---|---|
+| Chart.js | not loaded (`window.Chart` undefined), as expected (G-08) |
+| Analyst dashboard | total requests card and request table rendered; charts empty |
+| Viewer dashboard | cards and viewer summary rendered |
+| Viewer opening `/console/admin` | page loads, audit table shows `Failed to load audit log.` (G-07) |
+
+**Not verified:** package installation without internet (it needs the package index or a local cache), Linux and macOS, Python versions other than 3.12.7, and the console with charts loaded (no external host was contacted from the browser).
+
+## Run 2: merged `main`
+
+Pending.
