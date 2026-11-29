@@ -1,6 +1,6 @@
 import json
 import re
-from typing import Any
+from typing import Any, Callable
 from urllib.parse import unquote_plus
 
 REDACTED = "[REDACTED]"
@@ -15,6 +15,8 @@ SENSITIVE_HEADER_KEYS = {
     "x-csrf-token",
     "x-access-token",
     "api-key",
+    "x-auth",
+    "x-session-id",
 }
 
 SENSITIVE_FIELD_KEYS = {
@@ -29,6 +31,12 @@ SENSITIVE_FIELD_KEYS = {
     "apikey",
     "private_key",
     "pw_hash",
+    "authorization",
+    "auth",
+    "jwt",
+    "session_id",
+    "passcode",
+    "psw",
 }
 
 _BEARER_RE = re.compile(r"(?i)\b(bearer|basic)\s+[a-z0-9\-._~+/]+=*")
@@ -46,6 +54,12 @@ _PAIR_RE = re.compile(r"(?<![\w.\-%+\[\]])([\w.\-%+\[\]]+)\s*([=:])\s*")
 _FORM_VALUE_RE = re.compile(r"[^&\r\n]+")        # urlencoded field: up to the next "&"
 _INLINE_VALUE_RE = re.compile(r"[^\s&;,\"']+")   # secret mentioned inside other text
 _JSON_KEY_RE = re.compile(r'"((?:[^"\\]|\\.){1,100})"\s*:\s*')
+_SINGLE_KEY_RE = re.compile(r"'([^'\"\\{}\[\],:\r\n]{1,100})'\s*:\s*")  # single-quoted JSON
+_XML_OPEN_RE = re.compile(r"<(?:[\w.\-]{1,40}:)?([\w.\-]{1,100})(?:\s[^<>]*)?(?<!/)>")
+# user:password@host; the lengths are bounded to keep matching linear.
+_USERINFO_RE = re.compile(
+    r"(?<![^\s/=\"'<(\[,;])([^\s/?#:@\"'<>=,;]{0,128}:)([^\s/?#\"<>]{1,256})@(?=[\w\[])"
+)
 _PART_RE = re.compile(
     r'(?i)content-disposition:[^\r\n]*?[;\s]name="?([^";\r\n]+)"?[^\r\n]*\r?\n'
     r"(?:[^\r\n]+\r?\n)*\r?\n"
@@ -79,20 +93,20 @@ def _redact_multipart(text: str) -> str:
 
 def _json_value_end(text: str, start: int) -> int:
     """Index just past the JSON value at `start` (end of text if unterminated)."""
-    depth, in_string, escaped = 0, False, False
+    depth, quote, escaped = 0, "", False
     for i in range(start, len(text)):
         c = text[i]
-        if in_string:
+        if quote:
             if escaped:
                 escaped = False
             elif c == "\\":
                 escaped = True
-            elif c == '"':
-                in_string = False
+            elif c == quote:
+                quote = ""
                 if depth == 0:
                     return i + 1
-        elif c == '"':
-            in_string = True
+        elif c in "\"'":
+            quote = c
         elif c in "[{":
             depth += 1
         elif c in "]}":
@@ -106,10 +120,10 @@ def _json_value_end(text: str, start: int) -> int:
     return len(text)
 
 
-def _redact_json(text: str) -> str:
+def _redact_json(text: str, key_re: re.Pattern[str] = _JSON_KEY_RE, quote: str = '"') -> str:
     out: list[str] = []
     pos = 0
-    for m in _JSON_KEY_RE.finditer(text):
+    for m in key_re.finditer(text):
         if m.start() < pos:
             continue
         try:
@@ -120,9 +134,29 @@ def _redact_json(text: str) -> str:
             continue
         end = _json_value_end(text, m.end())
         if end > m.end():
-            out += [text[pos:m.end()], '"' + REDACTED + '"']
+            out += [text[pos:m.end()], quote + REDACTED + quote]
             pos = end
     return "".join(out) + text[pos:]
+
+
+def _redact_xml(text: str) -> str:
+    """Hide the content of <password>...</password> style elements."""
+    out: list[str] = []
+    pos = 0
+    for m in _XML_OPEN_RE.finditer(text):
+        if m.start() < pos or not is_sensitive_key(m.group(1)):
+            continue
+        close = re.compile(r"(?i)</(?:[\w.\-]{1,40}:)?" + re.escape(m.group(1)) + r"\s*>").search(text, m.end())
+        end = close.start() if close else len(text)  # unterminated: hide the rest
+        if end > m.end():
+            out += [text[pos:m.end()], REDACTED]
+            pos = end
+    return "".join(out) + text[pos:]
+
+
+def redact_userinfo(text: str, mask: Callable[[str], str] = lambda _: REDACTED) -> str:
+    """Hide the password in user:password@host."""
+    return _USERINFO_RE.sub(lambda m: m.group(1) + mask(m.group(2)) + "@", text)
 
 
 def _redact_pairs(text: str) -> str:
@@ -145,7 +179,9 @@ def redact_text(text: str) -> str:
         return text
     text = _BEARER_RE.sub(r"\1 " + REDACTED, text)
     text = _redact_multipart(text)
+    text = _redact_xml(text)
     text = _redact_json(text)
+    text = _redact_json(text, _SINGLE_KEY_RE, "'")
     return _redact_pairs(text)
 
 
@@ -155,7 +191,7 @@ def redact_headers(headers: list[tuple[str, str]]) -> list[tuple[str, str]]:
         if k.lower() in SENSITIVE_HEADER_KEYS or is_sensitive_key(k):
             result.append((k, REDACTED))
         else:
-            result.append((k, redact_text(v)))
+            result.append((k, redact_text(redact_userinfo(v))))
     return result
 
 
