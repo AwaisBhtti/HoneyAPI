@@ -60,13 +60,23 @@ $env:HONEYAPI_ANALYST_PASSWORD = 'choose-your-own'
 $env:HONEYAPI_VIEWER_PASSWORD = 'choose-your-own'
 ```
 
+Using a `.env` file instead (any shell). Create `.env` in the project folder; it is ignored by Git:
+
+```ini
+HONEYAPI_ADMIN_PASSWORD="choose-your-own"
+HONEYAPI_ANALYST_PASSWORD="choose-your-own"
+HONEYAPI_VIEWER_PASSWORD="choose-your-own"
+```
+
+Then add `--env-file .env` to the run command below. Variables already set in the shell override the file.
+
 ## 4. Run
 
 ```sh
 uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
-Open <http://127.0.0.1:8000>. Check the service with <http://127.0.0.1:8000/health>.
+Open <http://127.0.0.1:8000>. Check the service with <http://127.0.0.1:8000/health>. Sign in as `admin`, `analyst` or `viewer` with the matching password.
 
 **First run.** The database and the three accounts are created at startup. For any password variable that is not set, a random password is printed **once** in the terminal.
 
@@ -148,3 +158,4 @@ Tests marked *xfail* record known defects, listed in [docs/defects.md](docs/defe
 | [Test plan](docs/test_plan.md), [test results](docs/test_results.md), [measurements](docs/measurements.md) | verification |
 | [Defects](docs/defects.md), [limitations and ethics](docs/limitations_ethics.md) | known issues and scope |
 | [Final report](docs/final_report.md), [demo script](docs/demo_script.md) | submission |
+| [Screenshots](docs/screens/) | part of the console (incomplete set) |

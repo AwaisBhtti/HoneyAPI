@@ -59,7 +59,7 @@ Redaction also over-matches in places (for example `mailto:name@host` in a heade
 - Live replay ignores the fixtures' time offsets, so lines arrive as a burst and can also trigger `rate_spike`.
 - A rejected replay keeps the lines processed before the error and records no replay audit event (G-02).
 - Exports are capped at 500 rows, repeat a request once per triggered rule, and omit source address and body (G-15). Rule reason text in exports still names the source address (G-25).
-- The console needs internet access for its charts (G-08) and lacks a time chart, date filter, user list and delete, and audit paging (G-10). The repository has no screenshots or wireframes (G-11).
+- The console needs internet access for its charts (G-08) and lacks a time chart, date filter, user list and delete, and audit paging (G-10). The screenshot set is incomplete and there are no wireframes (G-11).
 - One process with one SQLite file. Concurrency and load were not tested.
 
 ## 6. Ethics statement

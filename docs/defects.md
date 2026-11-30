@@ -24,7 +24,7 @@ Tests marked `xfail(strict=True)` assert the desired behaviour and are expected 
 | G-08 | Chart.js loaded from a CDN without integrity, not vendored | Low (demo risk) | C | confirmed; document in README | `test_d_ui.py::test_scripts_are_local_or_integrity_checked` (xfail) |
 | G-09 | Framework 404 and 405 return `{"detail": ...}` instead of the stable error shape | Low | A | confirmed | `test_d_security.py::test_framework_errors_use_the_stable_shape` (xfail) |
 | G-10 | UI gaps: no time chart, no date filter, no user delete, audit page 1 only | Low-Medium | C | confirmed | `test_d_ui.py`, four xfail tests. "No old-to-new display" is by code read only |
-| G-11 | No screenshots or wireframes; guides are short | Medium (report) | C+D | confirmed; reported as missing | `test_d_ui.py::test_screenshots_exist` (xfail) |
+| G-11 | No screenshots or wireframes; guides are short | Medium (report) | C+D | partly fixed: 12 screenshots in `docs/screens/`; none of a rule change, redaction, export or test run; no wireframes; guides still short | `test_d_ui.py::test_screenshots_exist` (passes) |
 | G-12 | No automated tests for A or C code on the baseline | High (process) | D | **fixed** (#14 to #17) | baseline `tests/` held only `test_b_*`; now `tests/test_d_*.py` |
 | G-13 | `docs/eval_results.json` gitignored, absent from a fresh clone | Low | D | accepted-limitation; figures recorded in `measurements.md` | `.gitignore` |
 | G-14 | Unpinned requirements, stub README, unused `HONEYAPI_SECRET_KEY` | Low | D / A | requirements and README **fixed** (#17); unused key confirmed | `test_d_security.py::test_configured_secret_key_is_used` (xfail) |
@@ -117,7 +117,7 @@ Follow-on: unauthenticated attempts now add append-only audit rows, and login ha
 | `"synthetic": true` in decoy responses | accepted; stated limitation |
 | G-02, G-03, G-04, G-06 | log and keep expected-failure tests; no fix |
 | Chart.js (G-08) | document in README; not vendored |
-| Screenshots (G-11) | report as missing |
+| Screenshots (G-11) | report as missing; a partial set was added later in `docs/screens/` |
 | Line endings | unchanged |
 | G-17, G-20, G-21, G-23, G-24 | fix approved |
 | G-22 | document; no fix |
