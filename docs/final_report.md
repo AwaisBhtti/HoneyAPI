@@ -2,20 +2,20 @@
 
 Deception and Intrusion Telemetry Service. Class 2, Group 15, Proposal 30 (Intrusion Detection and Prevention).
 
-Describes `main` at `f6741d6` (tag `v0.9-freeze`) and the Role D test branches built on it. Evidence is a test (`tests/...`), a measurement ([measurements.md](measurements.md)), a recorded run ([test_results.md](test_results.md), [clean_checkout.md](clean_checkout.md)) or a commit. The repository holds no screenshots (defect G-11).
+Describes `main` at `da5364e` (pull requests #9 to #18 merged). Evidence is a test (`tests/...`), a measurement ([measurements.md](measurements.md)), a recorded run ([test_results.md](test_results.md), [clean_checkout.md](clean_checkout.md)) or a commit. The repository holds no screenshots (defect G-11).
 
 ## 1. Summary
 
 | Item | Result | Evidence |
 |---|---|---|
-| Automated tests | 811 collected: 777 pass, 34 expected failures that record known defects, 0 unexpected failures (95.8% pass) | `sh scripts/check.sh`, [clean_checkout.md](clean_checkout.md) |
+| Automated tests | 842 collected: 809 pass, 33 expected failures that record known defects, 0 unexpected failures (96.1% pass) | `sh scripts/check.sh`, [clean_checkout.md](clean_checkout.md) |
 | Mandatory cases | Baseline and T1 to T6 pass; T-final: 28 rows pass, 3 fail as known defects (G-02, G-16) | [test_results.md](test_results.md) |
 | Offline evaluation | 8 of 8 cases pass | `python tools/evaluate.py` |
 | Detection, per request | precision 1.00, recall 0.65, false-positive rate 0.00 | [measurements.md](measurements.md) |
 | Detection, per source | 6 of 6 attacking sources detected, 0 of 6 benign flagged | same |
-| Latency | engine 0.11 ms mean; end to end 11.1 ms mean, 14.5 ms p95 | same |
+| Latency (mean / p95) | engine 0.13 / 0.22 ms; end to end 11.4 / 13.9 ms; decoy request over HTTP in process 23.1 / 28.5 ms | same |
 | Critical defects | G-17, G-21 and G-24 fixed for their listed cases. Secret redaction remains **partial** by design limits | [defects.md](defects.md), [limitations_ethics.md](limitations_ethics.md) |
-| Requirements | FR-1 and FR-3 to FR-7 demonstrated; **FR-2 not delivered** | section 4 |
+| Requirements | FR-1 to FR-7 demonstrated. For FR-2, reuse of served tripwire tags is not detected | section 4 |
 
 ## 2. Problem
 
@@ -26,6 +26,7 @@ Probing and automated attacks against web APIs are often visible only as noise i
 Layers: console and API, pipeline, pure security engine, SQLite repository with an append-only audit table, and fixtures. The data flow diagram and its five trust boundaries are in [dfd.md](dfd.md).
 
 ```
+decoy hit -> pipeline (below) -> response: template plus tagged synthetic record, stored once
 decoy hit or replay line -> normalize and redact -> fingerprint -> 5 rules -> decide -> alert
                          -> requests_log, fingerprints, rule_results, decisions, alerts, audit_events
 ```
@@ -38,6 +39,7 @@ decoy hit or replay line -> normalize and redact -> fingerprint -> 5 rules -> de
 | Every rule result stores version, threshold and reason | decisions can be explained and reproduced | `test_d_fr3_fr6.py::test_every_rule_result_is_explainable` |
 | Audit rows protected by database triggers | tamper resistance below the application | `test_d_audit.py::test_audit_is_append_only` |
 | Server-side sessions, CSRF header, three roles | access control independent of the UI | `test_d_csrf.py`, `test_d_rbac.py` |
+| Decoy records are generated from the decoy and id, tagged and stored once | repeatable answers that survive restarts; tags are forgeable as a result | `test_d_decoys.py::test_fr2_records_survive_a_restart_without_duplicates` |
 | Redact before storage, keep the decoded path only in memory for detection | secrets stay out of the database without losing path detection | `test_d_t6_redaction_path.py::test_injection_still_detected_through_raw_path` |
 
 The last decision has a cost: payloads in secret fields are not scanned (G-22).
@@ -47,7 +49,7 @@ The last decision has a cost: payloads in secret fields are not scanned (G-22).
 | Requirement | Code | Tests | Status |
 |---|---|---|---|
 | FR-1 fake endpoints | `app/api/decoy.py`, `app/db/seed.py` | `test_d_decoys.py::test_decoy_returns_configured_response_and_logs_hit` | Met: 8 method and path decoys |
-| FR-2 synthetic records | `app/engine/synthetic.py` (not called) | `test_b_synthetic.py`; `test_d_decoys.py::test_fr2_decoy_response_carries_a_tripwire_record` (expected fail) | **Not delivered** (G-01): static fake responses only |
+| FR-2 synthetic records | `app/api/decoy.py`, `app/engine/synthetic.py` | `test_b_synthetic.py`; `test_d_decoys.py::test_fr2_each_decoy_keeps_status_and_shape_and_serves_stored_records`, `::test_fr2_output_does_not_depend_on_time_or_stored_state` | Met: served, tagged, stored. Reuse detection not built |
 | FR-3 fingerprinting | `app/engine/fingerprint.py` | `test_d_fr3_fr6.py::test_fingerprint_is_stored_with_components` | Met |
 | FR-4 behaviour scoring | `app/engine/rules.py`, `scoring.py` | `test_d_cases_t1_t6.py::test_detection_case`, `test_d_admin.py::test_new_threshold_applies_to_the_next_replay` | Met, with G-22 |
 | FR-5 alerts | `app/engine/alerts.py`, `app/api/data.py` | `test_d_fr3_fr6.py::test_alert_created_with_evidence_and_open`, `::test_acknowledge_alert` | Met |
@@ -89,6 +91,7 @@ Testing found problems beyond the earlier review (G-20 to G-25). Full ledger: [d
 
 | Defect | Severity | Resolution | Evidence |
 |---|---|---|---|
+| G-01 FR-2 not wired | High (functional) | fixed | `7e18217` tests fail, `365f879` fix, PR #18 |
 | G-17 path secrets stored, readable by viewer | Critical | fixed | `9efb092` tests fail, `242f182` fix, PR #9 |
 | G-21 13 secret formats stored raw | Critical | fixed | `d100d6c`, `bc8e43e`, PR #10 |
 | G-20 failed logins not audited | Medium | fixed | `26b5498`, `c3f53dd`, PR #11 |
@@ -99,7 +102,7 @@ Each fix was committed after its failing tests. The evaluation stayed 8/8 with i
 
 Open items, by severity:
 
-- **High (functional):** G-01.
+- **Critical or High:** none open.
 - **Medium:** G-02, G-03, G-04, G-11, G-22.
 - **Low or informational:** G-05 to G-10, G-14, G-16, G-18, G-19, G-25.
 
@@ -109,7 +112,7 @@ Full text: [limitations_ethics.md](limitations_ethics.md). Most important:
 
 1. **Redaction is partial.** XML-RPC parameters, URL-encoded JSON in a form field and values with no marker are stored as sent; unmarked path values are visible to the viewer role. Other unlisted formats should be assumed unredacted.
 2. **Redaction hides payloads from detection** in secret fields (G-22).
-3. **FR-2 tripwires are not wired** (G-01).
+3. **Reused tripwire tags are not detected**, the tags are forgeable, and `"synthetic": true` reveals the decoy.
 4. Source addresses can be spoofed on decoys (G-06), and most routes have no rate limit (G-04).
 5. Detection figures come from small synthetic fixtures written by the same team.
 

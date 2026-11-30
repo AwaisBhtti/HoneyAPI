@@ -24,12 +24,13 @@ flowchart LR
         EXPORT["Export (redacted)"]
     end
     subgraph Z4["Storage"]
-        DB[("SQLite: telemetry, users, sessions")]
+        DB[("SQLite: telemetry, synthetic records, users, sessions")]
         AUDIT[("audit_events (append-only triggers)")]
     end
 
     ATT -- "TB1: HTTP request" --> DECOY
-    DECOY -- "static fake response" --> ATT
+    DECOY -- "template plus tagged synthetic record" --> ATT
+    DECOY -- "TB4: store served record" --> DB
     USER -- "TB2: credentials, cookie, CSRF token" --> API
     API -- "JSON and HTML" --> USER
     FIX -- "TB5: file upload" --> REPLAY
@@ -48,7 +49,7 @@ flowchart LR
 
 | Boundary | Between | Main controls |
 |---|---|---|
-| TB1 | network and decoys | method and path limits, 1 MiB body cap, static responses |
+| TB1 | network and decoys | method and path limits, 1 MiB body cap, responses built from fixed templates and generated fake records |
 | TB2 | browser and authenticated API | password hashing, lockout, session cookie, CSRF header, role checks |
 | TB3 | API and engine | engine receives normalized data and has no web or database access |
 | TB4 | application and SQLite | parameterized queries, foreign keys, audit triggers |

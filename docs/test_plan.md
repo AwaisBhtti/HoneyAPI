@@ -21,7 +21,7 @@ Telemetry is cleared between tests. The audit table cannot be cleared, so audit 
 | Requirement | What is verified | Test file |
 |---|---|---|
 | FR-1 fake endpoints | each decoy returns its status and body; each hit is stored | `tests/test_d_decoys.py` |
-| FR-2 synthetic records | fake static data only; tripwire records (known defect G-01) | `tests/test_d_decoys.py` |
+| FR-2 synthetic records | records served by every decoy, tagged, deterministic, stored once, kept across restart, nothing client-supplied stored | `tests/test_d_decoys.py` |
 | FR-3 fingerprinting | stored components, stable and distinct identifiers | `tests/test_d_fr3_fr6.py` |
 | FR-4 behavior scoring | rule, version, threshold, reason per result | `tests/test_d_fr3_fr6.py`, `tests/test_d_cases_t1_t6.py` |
 | FR-5 alerts | creation, evidence, acknowledgement | `tests/test_d_fr3_fr6.py` |

@@ -1,6 +1,6 @@
 # HoneyAPI: Limitations and Ethics
 
-Applies to `main` at `f6741d6`. Defect ids refer to [defects.md](defects.md).
+Applies to `main` at `da5364e`. Defect ids refer to [defects.md](defects.md).
 
 ## 1. Secret redaction is partial
 
@@ -36,9 +36,12 @@ Redaction also over-matches in places (for example `mailto:name@host` in a heade
 
 ## 3. Deception
 
-- **FR-2 is not delivered (G-01).** The synthetic-record generator with tripwire tags exists and is unit tested, but the application never calls it. Decoys return fixed fake text and `synthetic_records` stays empty. Reuse of decoy data therefore cannot be traced.
+- **Reuse of decoy data is not detected.** Decoys serve tagged synthetic records (FR-2), but no later request is checked for a served tag. Detection was designed and deliberately not built ([defects.md](defects.md), G-01 follow-up).
+- **Tripwire tags are forgeable.** The generator and seed rule are in a public repository and records depend only on the decoy and id: a tag can be computed without ever visiting. It is also the same for every visitor and installation, so it cannot show who took the data.
+- **Decoys are recognisable.** Responses contain `"synthetic": true` and the tag. `/health` and the console login are also public. The API schema is no longer published (G-23).
+- User records exist for ids 1 to 999999; other ids get the empty template. With no rate limit (G-04), a client can make the service store up to that many records.
+- Only live decoy requests are served records; replay creates none.
 - The set of decoy routes is fixed in code.
-- The service is easy to identify: `/health` and the console login are public. The API schema is no longer published (G-23).
 
 ## 4. Security
 
