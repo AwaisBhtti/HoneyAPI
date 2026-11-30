@@ -2,13 +2,13 @@
 
 Deception and Intrusion Telemetry Service. Class 2, Group 15, Proposal 30 (Intrusion Detection and Prevention).
 
-Describes `main` at `da5364e` (pull requests #9 to #18 merged). Evidence is a test (`tests/...`), a measurement ([measurements.md](measurements.md)), a recorded run ([test_results.md](test_results.md), [clean_checkout.md](clean_checkout.md)) or a commit. The repository holds no screenshots (defect G-11).
+Describes `main` at `da5364e` (pull requests #9 to #18 merged). Evidence is a test (`tests/...`), a measurement ([measurements.md](measurements.md)), a recorded run ([test_results.md](test_results.md), [clean_checkout.md](clean_checkout.md)) or a commit. Screenshots of part of the console are in [screens/](screens/); the set is incomplete (defect G-11).
 
 ## 1. Summary
 
 | Item | Result | Evidence |
 |---|---|---|
-| Automated tests | 842 collected: 809 pass, 33 expected failures that record known defects, 0 unexpected failures (96.1% pass) | `sh scripts/check.sh`, [clean_checkout.md](clean_checkout.md) |
+| Automated tests | 842 collected: 810 pass, 32 expected failures that record known defects, 0 unexpected failures (96.2% pass) | `sh scripts/check.sh` |
 | Mandatory cases | Baseline and T1 to T6 pass; T-final: 28 rows pass, 3 fail as known defects (G-02, G-16) | [test_results.md](test_results.md) |
 | Offline evaluation | 8 of 8 cases pass | `python tools/evaluate.py` |
 | Detection, per request | precision 1.00, recall 0.65, false-positive rate 0.00 | [measurements.md](measurements.md) |
@@ -131,4 +131,4 @@ HoneyAPI is for localhost use with synthetic data. Test attack strings are inert
 | User and admin guides | [user_guide.md](user_guide.md), [admin_guide.md](admin_guide.md) (known inaccuracies listed in [defects.md](defects.md)) |
 | Limitations and ethics | [limitations_ethics.md](limitations_ethics.md) |
 | Demo | [demo_script.md](demo_script.md) |
-| Screenshots | **missing** (G-11) |
+| Screenshots | **partial** (G-11): [screens/](screens/) covers login, served record, alerts, dashboard, a request's evidence and timeline, the viewer's dashboard and refusal, and the audit log; not a rule change, redaction, export or test run |

@@ -122,6 +122,5 @@ def test_no_escaped_values_inside_inline_handlers():
         assert not re.search(r"\bon\w+=\"[^\"]*\$\{", path.read_text(encoding="utf-8")), path.name
 
 
-@pytest.mark.xfail(strict=True, reason="G-11 no screenshots in the repository")
 def test_screenshots_exist():
     assert list((ROOT / "docs" / "screens").glob("*.png"))

@@ -45,7 +45,7 @@ Headless Edge was started with name resolution blocked for every host except `12
 
 **Status: passed.**
 
-Source: fresh clone of the GitHub repository at `da5364e` (pull requests #9 to #18 merged), nothing added. Same environment as run 1.
+Source: fresh clone of the GitHub repository at `da5364e` (pull requests #9 to #18 merged), nothing added. Same environment as run 1. The counts below describe that commit; adding screenshots later turned one expected failure into a pass (810 passed, 32 xfailed).
 
 | Step | Result |
 |---|---|
