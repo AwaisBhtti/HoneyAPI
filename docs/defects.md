@@ -1,6 +1,6 @@
 # HoneyAPI Defects Log
 
-Maintained by Role D. First baseline: `main` at `981bf60`. Current `main`: `f6741d6` (pull requests #9 to #13 merged), tagged `v0.9-freeze` locally.
+Maintained by Role D. First baseline: `main` at `981bf60`. State described here: `main` at `da5364e` (pull requests #9 to #18 merged). Tag `v0.9-freeze` marks `f6741d6`.
 
 Severity is classified against the acceptance rule: **Critical** = authorization, injection, secret exposure, or unsafe file handling. Status values: `confirmed`, `refuted`, `fixed`, `accepted-limitation`.
 
@@ -14,7 +14,7 @@ Tests marked `xfail(strict=True)` assert the desired behaviour and are expected 
 
 | ID | Finding | Severity | Owner | Status | Evidence (test) |
 |---|---|---|---|---|---|
-| G-01 | FR-2 not wired: decoys serve static templates, `synthetic_records` never written | High (functional) | A+B | confirmed; document as limitation, team to decide | `test_d_decoys.py::test_fr2_decoy_response_carries_a_tripwire_record` (xfail) |
+| G-01 | FR-2 was not wired: decoys served static templates and `synthetic_records` was never written | High (functional) | A+B | **fixed** (#18). Detection of reused tripwire tags is not built: accepted-limitation | `test_d_decoys.py::test_fr2_each_decoy_keeps_status_and_shape_and_serves_stored_records` |
 | G-02 | Replay not atomic: lines before the first invalid line persist, no `FIXTURE_REPLAY` audit | Medium | A | confirmed | `test_d_tfinal.py::test_rejected_replay_stores_nothing`, `::test_partly_processed_replay_is_audited` (xfail) |
 | G-03 | Unauthenticated access to protected endpoints is not audited | Medium | A | confirmed | `test_d_rbac.py::test_unauthenticated_denial_is_audited` (xfail) |
 | G-04 | No rate limit on login (beyond lockout), admin writes, ack or decoys; limiter is in memory | Medium | A | confirmed | `test_d_security.py::test_login_is_rate_limited` and three siblings (xfail), `::test_rate_limits_that_exist` |
@@ -25,9 +25,9 @@ Tests marked `xfail(strict=True)` assert the desired behaviour and are expected 
 | G-09 | Framework 404 and 405 return `{"detail": ...}` instead of the stable error shape | Low | A | confirmed | `test_d_security.py::test_framework_errors_use_the_stable_shape` (xfail) |
 | G-10 | UI gaps: no time chart, no date filter, no user delete, audit page 1 only | Low-Medium | C | confirmed | `test_d_ui.py`, four xfail tests. "No old-to-new display" is by code read only |
 | G-11 | No screenshots or wireframes; guides are short | Medium (report) | C+D | confirmed; reported as missing | `test_d_ui.py::test_screenshots_exist` (xfail) |
-| G-12 | No automated tests for A or C code on the baseline | High (process) | D | fixed by `tests/test_d_*.py` (pending merge of the D branches) | baseline `tests/` held only `test_b_*` |
+| G-12 | No automated tests for A or C code on the baseline | High (process) | D | **fixed** (#14 to #17) | baseline `tests/` held only `test_b_*`; now `tests/test_d_*.py` |
 | G-13 | `docs/eval_results.json` gitignored, absent from a fresh clone | Low | D | accepted-limitation; figures recorded in `measurements.md` | `.gitignore` |
-| G-14 | Unpinned requirements, stub README, unused `HONEYAPI_SECRET_KEY` | Low | D / A | requirements and README fixed (pending merge); unused key confirmed | `test_d_security.py::test_configured_secret_key_is_used` (xfail) |
+| G-14 | Unpinned requirements, stub README, unused `HONEYAPI_SECRET_KEY` | Low | D / A | requirements and README **fixed** (#17); unused key confirmed | `test_d_security.py::test_configured_secret_key_is_used` (xfail) |
 | G-15 | Export caps at 500 rows, one row per triggered rule, omits source IP and body | Info | C | accepted-limitation | `test_d_export.py::test_export_caps_rows_and_repeats_per_triggered_rule` |
 | G-16 | Chunked bodies to JSON endpoints are not capped (decoys do reject them after reading) | Low | A | confirmed | `test_d_tfinal.py::test_oversized_chunked_login_body_is_413` (xfail) |
 | G-17 | Secret in the request path stored raw and readable by viewer | **Critical** (was Low) | B | **fixed** (#9) | `test_d_t6_redaction_path.py` |
@@ -53,9 +53,9 @@ Found on `e895609` by probing beyond the G-21 variants. Failing tests `16ef4b1` 
 
 No further variants were searched for after this fix, by decision. Redaction is a deny list over attacker-chosen input and cannot be complete.
 
-## G-01 follow-up: tripwire detection (not built, awaiting a decision)
+## G-01 follow-up: tripwire detection (not built, accepted limitation)
 
-FR-2 is implemented on `fix/fr2-synthetic-decoys`: decoys serve tagged synthetic records and store them in `synthetic_records`. Nothing yet notices a later request that reuses a served tag.
+Since #18 the decoys serve tagged synthetic records and store each once in `synthetic_records`. Nothing notices a later request that reuses a served tag. **Decision: do not build detection.** Tags are predictable and therefore forgeable (first two risks below). Responses also show `"synthetic": true` and the tag, so a visitor can recognise a decoy; this is accepted. The design note is kept for reference.
 
 **Hook.** In `app/pipeline.py::process_request`, on the raw input **before** `normalize_request`. It has to run first because redaction masks exactly the places where a stolen value would be reused (`password=`, `Authorization`, `token=`).
 
@@ -84,6 +84,7 @@ On `981bf60`, `GET /api/v1/users/password=<value>` showed the value to every rol
 | G-20 | `26b5498` | `c3f53dd` | `e895609` (#11) | 3 | 145 passed on the branch, 236 on `main` |
 | G-23 | `a7349b2` | `80d0f6a` | `876b384` (#12) | 4 | 244 passed on the branch and on `main` |
 | G-24 | `16ef4b1` | `3bcb98f` | `f6741d6` (#13) | 43 | 304 passed on the branch, 312 on `main` |
+| G-01 | `7e18217` | `365f879` | `da5364e` (#18) | 17 | 809 passed, 33 xfailed on the branch and on `main` |
 
 `tools/evaluate.py` stayed 8/8 after each merge, with unchanged counts (request level TP 44, FP 0, FN 24, TN 21).
 
@@ -111,7 +112,9 @@ Follow-on: unauthenticated attempts now add append-only audit rows, and login ha
 
 | Topic | Decision |
 |---|---|
-| FR-2 (G-01) | document as limitation; the team was to be asked |
+| FR-2 (G-01) | first to be documented as a limitation; later fix approved and merged (#18) |
+| Tripwire detection | not built; stated limitation |
+| `"synthetic": true` in decoy responses | accepted; stated limitation |
 | G-02, G-03, G-04, G-06 | log and keep expected-failure tests; no fix |
 | Chart.js (G-08) | document in README; not vendored |
 | Screenshots (G-11) | report as missing |

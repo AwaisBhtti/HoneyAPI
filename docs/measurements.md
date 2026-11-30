@@ -1,6 +1,6 @@
 # HoneyAPI Measurements
 
-Measured on `main` at `f6741d6` (tag `v0.9-freeze`).
+Measured on `main` at `da5364e`.
 
 Environment: Windows 11 (10.0.26300), Python 3.12.7, Intel Core i5-1135G7, 16 GB RAM, local disk.
 
@@ -56,18 +56,24 @@ Requirement coverage is traced in [test_plan.md](test_plan.md). Line coverage of
 
 | Measurement | What is timed | Samples | Mean | p95 | Max |
 |---|---|---|---|---|---|
-| Engine only | normalize to alert, in memory | 89 | 0.114 ms | 0.160 ms | 0.306 ms |
-| Pipeline end to end | `process_request` with SQLite reads, writes and commit; fixtures, 10 rounds | 890 | 11.1 ms | 14.5 ms | 329 ms |
-| Busy source | same, last 100 of 600 requests from one IP (history limit 500) | 100 | 24.6 ms | 31.4 ms | 45.5 ms |
-| Decoy request in process | `GET /admin` through the web stack, no network | 200 | 24.2 ms | 32.6 ms | 124 ms |
+| Engine only | normalize to alert, in memory | 89 | 0.132 ms | 0.218 ms | 0.301 ms |
+| Pipeline end to end | `process_request` with SQLite reads, writes and commit; fixtures, 10 rounds | 890 | 11.4 ms | 13.9 ms | 262 ms |
+| Busy source | same, last 100 of 600 requests from one IP (history limit 500) | 100 | 21.7 ms | 26.7 ms | 40.7 ms |
+| Decoy request over HTTP, in process | `GET /admin` through the web stack including the synthetic record, no network | 200 | 23.1 ms | 28.5 ms | 157 ms |
 
-A second run gave pipeline mean 11.6 ms and p95 14.6 ms, busy-source mean 27.1 ms (max 247 ms), decoy mean 23.1 ms.
+Two further runs of `tools/measure_latency.py`:
+
+| Run | Pipeline mean / p95 | Busy source mean / p95 | Decoy mean / p95 |
+|---|---|---|---|
+| 2 | 12.1 / 14.1 ms | 23.9 / 28.1 ms | 23.3 / 34.2 ms |
+| 3 | 11.6 / 13.6 ms | 24.1 / 30.2 ms | 23.1 / 27.6 ms |
 
 Reading the figures:
 
-- **The engine figure is not the system's latency.** Storage dominates: the end-to-end mean is about 100 times larger.
+- **The engine figure is not the system's latency.** Storage dominates: the end-to-end mean is about 86 times the engine mean in the first run.
 - Cost grows with the history of one source, because up to 500 of its recent requests are loaded and re-evaluated.
-- Maximum values are single outliers that differ widely between runs (45 to 330 ms). Their cause was not investigated.
+- Maximum values are single outliers that differ widely between runs (33 to 327 ms across the three). Their cause was not investigated.
+- Since FR-2 a decoy request uses a second database transaction. The decoy means (23.1 to 23.3 ms) are within the 23.1 to 24.2 ms measured before it, at `f6741d6`. Repeated hits on one decoy mostly read an existing record; the first-time write was not timed separately.
 - No concurrent load was measured, and no network is included.
 
 ## 4. Test results
