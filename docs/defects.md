@@ -53,6 +53,26 @@ Found on `e895609` by probing beyond the G-21 variants. Failing tests `16ef4b1` 
 
 No further variants were searched for after this fix, by decision. Redaction is a deny list over attacker-chosen input and cannot be complete.
 
+## G-01 follow-up: tripwire detection (not built, awaiting a decision)
+
+FR-2 is implemented on `fix/fr2-synthetic-decoys`: decoys serve tagged synthetic records and store them in `synthetic_records`. Nothing yet notices a later request that reuses a served tag.
+
+**Hook.** In `app/pipeline.py::process_request`, on the raw input **before** `normalize_request`. It has to run first because redaction masks exactly the places where a stolen value would be reused (`password=`, `Authorization`, `token=`).
+
+1. Search path, query keys and values, header values and body for `HNY-[0-9a-f]{8}`; decode `Basic` credentials first, or a tag sent that way is missed.
+2. For candidates only, look them up in `synthetic_records.tripwire_tag` (indexed by its `UNIQUE` constraint).
+3. For each match, in the same transaction as the request: write an audit event (`TRIPWIRE_HIT`, target the tag, with the request id) and optionally an alert row with `rule_id = 'tripwire'`, severity critical. Store the tag and record id only, never the surrounding text. No schema, rule or scoring change.
+
+**Cost.** One regular expression per request (the body is capped at 1 MiB) and one query only when a candidate is found. About half a day including tests and a console check that the new rule id displays.
+
+**Risks and limits.**
+
+- Records are deterministic, so a tag identifies the **decoy and id**, not the visitor who received it, and is the same in every installation.
+- The generator and seed rule are in a public repository: tags can be computed without visiting, so a hit can be forged.
+- Alerts and audit rows can be flooded by repeating a tag (login and decoys have no rate limit, G-04); it needs its own deduplication.
+- A transformed value (encoded, truncated, tag removed) is not detected.
+- Replayed fixtures containing a tag would raise hits.
+
 ## History: G-17 and G-21
 
 On `981bf60`, `GET /api/v1/users/password=<value>` showed the value to every role (G-17), and 13 of 14 probed inputs to `POST /api/v1/login` were stored raw (G-21): form `access_token`, `client_secret`, `refresh_token`, `private_key`, `user_password`, `pass`, `pwd` with text after `;`; JSON `client_secret` and a `password` array; multipart `password`; headers `x-access-token` and `api-key`; query `client_secret`.

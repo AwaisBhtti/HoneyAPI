@@ -94,7 +94,7 @@ def clean(db):
     """Reset everything except the append-only audit log."""
     from app.security.ratelimit import _BUCKETS
 
-    for table in ("alerts", "requests_log", "fingerprints", "sessions"):
+    for table in ("alerts", "requests_log", "fingerprints", "sessions", "synthetic_records"):
         db.run(f"DELETE FROM {table}")  # requests_log cascades to rule_results and decisions
     db.run("DELETE FROM users WHERE username NOT IN ('admin', 'analyst', 'viewer')")
     db.run("UPDATE users SET failed_logins = 0, locked_until = NULL")
