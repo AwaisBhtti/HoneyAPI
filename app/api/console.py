@@ -111,4 +111,9 @@ def admin_page(
     user = _optional_session(request, session_id)
     if not user:
         return RedirectResponse(url="/console/login", status_code=302)
+    if user["role"] != "admin":
+        raise HTTPException(
+            status_code=403,
+            detail={"error": {"code": "FORBIDDEN", "message": "Admin role required"}},
+        )
     return templates.TemplateResponse(request, "admin.html", {"user": user})
