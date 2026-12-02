@@ -89,6 +89,11 @@ def alerts_page(
     user = _optional_session(request, session_id)
     if not user:
         return RedirectResponse(url="/console/login", status_code=302)
+    if user["role"] not in ("admin", "analyst", "viewer"):
+        raise HTTPException(
+            status_code=403,
+            detail={"error": {"code": "FORBIDDEN", "message": "Analyst or admin role required"}},
+        )
     return templates.TemplateResponse(request, "alerts.html", {"user": user})
 
 
@@ -100,6 +105,11 @@ def replay_page(
     user = _optional_session(request, session_id)
     if not user:
         return RedirectResponse(url="/console/login", status_code=302)
+    if user["role"] not in ("admin", "analyst"):
+        raise HTTPException(
+            status_code=403,
+            detail={"error": {"code": "FORBIDDEN", "message": "Analyst or admin role required"}},
+        )
     return templates.TemplateResponse(request, "replay.html", {"user": user})
 
 
